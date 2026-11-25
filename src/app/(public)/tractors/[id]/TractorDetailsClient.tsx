@@ -59,6 +59,8 @@ function WhatsAppIcon({ className = 'w-5 h-5' }: { className?: string }) {
 
 const formatEnum = (val: string | undefined | null) => {
   if (!val) return '';
+  if (val === 'TWO_WD') return '2WD';
+  if (val === 'FOUR_WD') return '4WD';
   return val
     .replace(/_/g, ' ')
     .toLowerCase()
@@ -545,7 +547,7 @@ function TractorDetailsView({
   };
 
   return (
-    <div className="animate-fade-in relative mx-auto flex min-h-screen w-full max-w-[1440px] flex-col px-3.5 sm:px-6 lg:px-8 pt-0 sm:pt-1 lg:pt-2 pb-28 sm:pb-32">
+    <div className="animate-fade-in relative mx-auto flex w-full max-w-[1440px] flex-col px-3.5 sm:px-6 lg:px-8 pt-0 sm:pt-1 lg:pt-2 pb-24 lg:pb-2">
       {/* Breadcrumb Navigation Bar - Non-wrapping, spacious & elegant */}
       <div className="mb-2 sm:mb-3 flex items-center justify-between gap-2 border-b border-[var(--border-subtle)]/40 pb-1.5 sm:pb-2">
         <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 overflow-x-auto text-[11px] sm:text-xs font-semibold text-muted no-scrollbar py-0.5 min-w-0 flex-1">
@@ -651,7 +653,7 @@ function TractorDetailsView({
             <div className="flex flex-col md:flex-row gap-3 sm:gap-4 items-stretch">
               {/* LEFT: Main Tractor Image Viewport (Refined & more compact) */}
               <div className="flex flex-col gap-2.5 flex-1 md:w-[58%] lg:w-[60%] min-w-0">
-                <div className="from-foreground/5 group relative flex h-[210px] sm:h-[270px] md:h-[320px] lg:h-[340px] w-full items-center justify-center overflow-hidden rounded-xl sm:rounded-2xl border border-[var(--border-subtle)] bg-gradient-to-br to-transparent">
+                <div className="group relative flex h-[210px] sm:h-[270px] md:h-[320px] lg:h-[340px] w-full items-center justify-center overflow-hidden rounded-xl sm:rounded-2xl border border-[var(--border-subtle)] bg-white dark:bg-white">
                   {/* Top-Right Gallery Actions (Share & Video) */}
                   <div className="absolute top-2.5 right-2.5 z-20 flex items-center gap-1.5" ref={shareDropdownRef}>
                     {tractor.videoUrl && (
@@ -817,7 +819,7 @@ function TractorDetailsView({
                         key={idx}
                         type="button"
                         onClick={() => setActiveMediaIndex(idx)}
-                        className={`relative h-12 w-12 sm:h-14 sm:w-14 shrink-0 overflow-hidden rounded-xl border-2 transition-all cursor-pointer ${
+                        className={`relative h-12 w-12 sm:h-14 sm:w-14 shrink-0 overflow-hidden rounded-xl border-2 bg-white dark:bg-white transition-all cursor-pointer ${
                           activeMediaIndex === idx
                             ? 'border-[var(--color-brand-green)] shadow-md ring-2 ring-[var(--color-brand-green)]/20 scale-95'
                             : 'border-[var(--border-subtle)] hover:border-[var(--color-brand-green)]/50 opacity-75 hover:opacity-100'
@@ -1110,7 +1112,7 @@ function TractorDetailsView({
                     label="Gears"
                     value={
                       tractor.spec?.forwardGears || tractor.spec?.reverseGears
-                        ? `${tractor.spec?.forwardGears || 0}F + ${tractor.spec?.reverseGears || 0}R`
+                        ? `${tractor.spec?.forwardGears || 0} Forward + ${tractor.spec?.reverseGears || 0} Reverse`
                         : undefined
                     }
                   />
@@ -1533,12 +1535,12 @@ function TractorDetailsView({
                         href={`/compare?ids=${tractor.id},${competitor.id}`}
                         className="bg-background group flex items-center gap-3 rounded-xl border border-[var(--border-subtle)] p-2.5 transition-all hover:border-[var(--color-brand-orange)]/40 hover:shadow-md"
                       >
-                        <div className="from-foreground/5 flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-gradient-to-br to-transparent p-1">
+                        <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-white dark:bg-white p-1">
                           {compImage ? (
                             <img
                               src={compImage}
                               alt={competitor.modelName}
-                              className="h-full w-full object-contain mix-blend-multiply transition-transform group-hover:scale-105 dark:mix-blend-normal"
+                              className="h-full w-full object-contain transition-transform group-hover:scale-105"
                             />
                           ) : (
                             <TractorIcon className="text-muted h-7 w-7" />
@@ -1965,12 +1967,12 @@ function TractorDetailsView({
                       className="group flex items-center justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-foreground/[0.02] p-2.5 transition-all hover:border-[var(--color-brand-orange)]/40 hover:bg-foreground/[0.04] hover:shadow-md cursor-pointer"
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="from-foreground/5 flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-gradient-to-br to-transparent p-1">
+                        <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-white dark:bg-white p-1">
                           {compImage ? (
                             <img
                               src={compImage}
                               alt={comp.modelName}
-                              className="h-full w-full object-contain mix-blend-multiply transition-transform group-hover:scale-105 dark:mix-blend-normal"
+                              className="h-full w-full object-contain transition-transform group-hover:scale-105"
                             />
                           ) : (
                             <TractorIcon className="text-muted h-6 w-6" />
@@ -2209,7 +2211,7 @@ function TractorDetailsView({
             </Link>
           </div>
 
-          <div className="flex gap-3 overflow-x-auto pb-3 pt-0.5 snap-x snap-mandatory no-scrollbar md:grid md:grid-cols-2 lg:grid-cols-3 md:overflow-visible w-[calc(100%+1.75rem)] -mx-3.5 px-3.5 sm:w-full sm:mx-0 sm:px-0">
+          <div className="flex gap-3 overflow-x-auto pb-3 pt-0.5 snap-x snap-mandatory no-scrollbar md:grid md:grid-cols-2 lg:grid-cols-4 md:overflow-visible w-[calc(100%+1.75rem)] -mx-3.5 px-3.5 sm:w-full sm:mx-0 sm:px-0">
             {similarTractors.map((st) => {
               const stPrimaryImage =
                 st.media && st.media.length > 0
@@ -2222,7 +2224,7 @@ function TractorDetailsView({
                   href={`/tractors/${st.slug || st.id}`}
                   className="spatial-card group bg-background relative flex cursor-pointer flex-col overflow-hidden rounded-[1.75rem] p-3.5 transition-all duration-300 hover:-translate-y-1 hover:border-[var(--color-brand-green)]/30 hover:shadow-lg w-[240px] shrink-0 snap-start md:w-auto"
                 >
-                  <div className="group/img relative mb-2.5 flex h-32 sm:h-40 w-full items-center justify-center overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-foreground/5 p-2">
+                  <div className="group/img relative mb-2.5 flex h-32 sm:h-40 w-full items-center justify-center overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-white dark:bg-white p-2">
                     {stPrimaryImage ? (
                       <img
                         src={stPrimaryImage}
@@ -2365,7 +2367,14 @@ function AccordionSection({
 
 function SpecRow({ label, value }: { label: string; value: any }) {
   if (value === undefined || value === null || value === '' || value === 'null') return null;
-  const displayValue = typeof value === 'boolean' ? (value ? 'Yes' : 'No') : String(value);
+  let displayValue = typeof value === 'boolean' ? (value ? 'Yes' : 'No') : String(value);
+  // Format raw enum strings (e.g. DRY_DUAL_ELEMENT -> Dry Dual Element)
+  if (typeof value === 'string' && displayValue.includes('_')) {
+    displayValue = displayValue
+      .replace(/_/g, ' ')
+      .toLowerCase()
+      .replace(/\b\w/g, (l) => l.toUpperCase());
+  }
   return (
     <div className="hover:bg-foreground/[0.02] flex items-center justify-between px-3.5 py-2 sm:px-5 sm:py-2.5 transition-colors">
       <span className="text-muted text-xs font-bold">{label}</span>

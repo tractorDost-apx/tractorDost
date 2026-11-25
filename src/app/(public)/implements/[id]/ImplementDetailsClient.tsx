@@ -293,7 +293,7 @@ function ImplementDetailsView({
         <div className="flex w-full flex-col gap-6 lg:gap-8 lg:w-[58%]">
           {/* MEDIA BOX */}
           <div className="spatial-panel flex flex-col gap-3 sm:gap-4 rounded-[2rem] sm:rounded-[2.5rem] p-3 sm:p-4">
-            <div className="from-foreground/5 group relative flex h-[260px] sm:h-[360px] md:h-[480px] w-full items-center justify-center overflow-hidden rounded-[1.75rem] sm:rounded-[2rem] border border-[var(--border-subtle)] bg-gradient-to-br to-transparent p-4 sm:p-6">
+            <div className="group relative flex h-[260px] sm:h-[360px] md:h-[480px] w-full items-center justify-center overflow-hidden rounded-[1.75rem] sm:rounded-[2rem] border border-[var(--border-subtle)] bg-white dark:bg-white p-4 sm:p-6">
               {/* Floating Top Right Buttons */}
               <div className="absolute top-4 right-4 z-10 flex flex-col gap-2">
                 <button

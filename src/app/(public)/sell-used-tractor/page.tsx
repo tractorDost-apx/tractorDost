@@ -7,6 +7,7 @@ import { usedTractorDocumentAPI } from '@/lib/api/used-documents';
 import { ConditionGrade, UrgencyLevel } from '@/lib/api/usedTractors';
 import type { CreateListingInput } from '@/types/models/used-listing';
 import { brandAPI } from '@/lib/api/brands';
+import { sortBrandsBySequence } from '@/lib/utils/brand-sort';
 import { useAuth } from '@/store/AuthContext';
 import { INDIAN_STATES, STATE_DISTRICTS } from '@/lib/constants/states-districts';
 import { TractorLoader } from '@/components/ui/TractorLoader';
@@ -79,9 +80,9 @@ function SellUsedTractorForm() {
   const [brands, setBrands] = useState<any[]>([]);
 
   useEffect(() => {
-    brandAPI.getAllBrands().then((res) => {
+    brandAPI.getAllBrands({ limit: 100, sortBy: 'sortOrder', sortOrder: 'asc' }).then((res) => {
       if (res.success && res.data && Array.isArray(res.data.data)) {
-        setBrands(res.data.data);
+        setBrands(sortBrandsBySequence(res.data.data));
       }
     });
   }, []);

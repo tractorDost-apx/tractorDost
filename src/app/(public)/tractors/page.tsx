@@ -28,6 +28,22 @@ import {
 import { tractorAPI, Tractor as TractorModel } from '@/lib/api/tractors';
 import { brandAPI, Brand } from '@/lib/api/brands';
 import { tractorFamilyAPI, TractorFamily } from '@/lib/api/tractorFamilies';
+import { sortBrandsBySequence } from '@/lib/utils/brand-sort';
+
+const HP_FILTER_OPTIONS = [
+  { value: '', label: 'All HP Range', shortLabel: 'All HP', desc: 'Any Horsepower' },
+  { value: 'under30', label: 'Below 30 HP', shortLabel: 'Below 30 HP', desc: 'Mini & Orchard', hpMax: 29 },
+  { value: '30to40', label: '30 to 40 HP', shortLabel: '30-40 HP', desc: 'Compact Utility', hpMin: 30, hpMax: 40 },
+  { value: '40to50', label: '40 to 50 HP', shortLabel: '40-50 HP', desc: 'All-Rounder Farm', hpMin: 40, hpMax: 50 },
+  { value: '50to60', label: '50 to 60 HP', shortLabel: '50-60 HP', desc: 'Heavy Utility', hpMin: 50, hpMax: 60 },
+  { value: '60to70', label: '60 to 70 HP', shortLabel: '60-70 HP', desc: 'Commercial Farming', hpMin: 60, hpMax: 70 },
+  { value: 'over70', label: 'Above 70 HP', shortLabel: 'Above 70 HP', desc: 'Super Heavy Duty', hpMin: 71 },
+] as const;
+
+const LEGACY_HP_RANGES: Record<string, { label: string; hpMin?: number; hpMax?: number }> = {
+  '30to50': { label: '30-50 HP', hpMin: 30, hpMax: 50 },
+  'over50': { label: '> 50 HP', hpMin: 50 },
+};
 
 function TractorsListingContent() {
   const searchParams = useSearchParams();
@@ -90,38 +106,76 @@ function TractorsListingContent() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  // Synchronize state with URL query parameters
+  // Synchronize state with URL query parameters & auto-resolve family to brand if needed
   useEffect(() => {
-    if (brandQuery !== null) {
-      setSelectedBrand(brandQuery ? parseInt(brandQuery) : '');
-    } else {
-      setSelectedBrand('');
+    let isMounted = true;
+
+    async function syncUrlParams() {
+      const parsedBrand = brandQuery ? parseInt(brandQuery, 10) : '';
+      const parsedFamily = familyQuery ? parseInt(familyQuery, 10) : '';
+
+      if (parsedBrand && !isNaN(parsedBrand)) {
+        setSelectedBrand(parsedBrand);
+      } else if (!familyQuery) {
+        setSelectedBrand('');
+      }
+
+      if (parsedFamily && !isNaN(parsedFamily)) {
+        setSelectedFamily(parsedFamily);
+
+        // Auto-resolve family's brand if brand is missing in query
+        if (!parsedBrand || isNaN(parsedBrand)) {
+          try {
+            const famRes = await tractorFamilyAPI.getFamilyById(parsedFamily);
+            if (isMounted && famRes.success && famRes.data) {
+              const familyData = famRes.data;
+              setSelectedBrand(familyData.brandId);
+              if (familyData.brand) {
+                setActiveBrandDetails(familyData.brand);
+              }
+              if (typeof window !== 'undefined') {
+                const url = new URL(window.location.href);
+                url.searchParams.set('brand', String(familyData.brandId));
+                url.searchParams.set('family', String(familyData.id));
+                window.history.replaceState(null, '', url.pathname + (url.search ? url.search : ''));
+              }
+            }
+          } catch (err) {
+            console.error('Failed to resolve family by ID', err);
+          }
+        }
+      } else if (familyQuery === null || familyQuery === '') {
+        setSelectedFamily('');
+      }
+
+      if (searchQueryParam !== null) {
+        setSearchQuery(searchQueryParam || '');
+      }
+      if (hpQueryParam !== null) {
+        setSelectedHp(hpQueryParam || '');
+      }
+      if (priceQueryParam !== null) {
+        setSelectedPrice(priceQueryParam || '');
+      }
+      setPage(1);
     }
-    if (familyQuery !== null) {
-      setSelectedFamily(familyQuery ? parseInt(familyQuery) : '');
-    } else {
-      setSelectedFamily('');
-    }
-    if (searchQueryParam !== null) {
-      setSearchQuery(searchQueryParam || '');
-    }
-    if (hpQueryParam !== null) {
-      setSelectedHp(hpQueryParam || '');
-    }
-    if (priceQueryParam !== null) {
-      setSelectedPrice(priceQueryParam || '');
-    }
-    setPage(1);
+
+    syncUrlParams();
+
+    return () => {
+      isMounted = false;
+    };
   }, [brandQuery, familyQuery, searchQueryParam, hpQueryParam, priceQueryParam]);
 
   // 1. Fetch Brands for Sidebar
   useEffect(() => {
     const fetchBrands = async () => {
       try {
-        const res = await brandAPI.getAllBrands({ limit: 50 });
+        const res = await brandAPI.getAllBrands({ limit: 100, sortBy: 'sortOrder', sortOrder: 'asc' });
         if (res.success) {
           const payload = res.data as any;
-          setBrands(payload.brands || payload.data || []);
+          const rawBrands = (payload.brands || payload.data || []) as Brand[];
+          setBrands(sortBrandsBySequence(rawBrands));
         }
       } catch (err) {
         console.error('Failed to load brands', err);
@@ -153,7 +207,9 @@ function TractorsListingContent() {
   useEffect(() => {
     if (!selectedBrand) {
       setFamilies([]);
-      setSelectedFamily('');
+      if (!familyQuery) {
+        setSelectedFamily('');
+      }
       return;
     }
 
@@ -181,7 +237,7 @@ function TractorsListingContent() {
     return () => {
       isMounted = false;
     };
-  }, [selectedBrand]);
+  }, [selectedBrand, familyQuery]);
 
   // 2. Fetch Tractors based on filters
   useEffect(() => {
@@ -197,13 +253,14 @@ function TractorsListingContent() {
         if (selectedBrand !== '') params.brandId = selectedBrand;
         if (selectedFamily !== '') params.familyId = selectedFamily;
 
-        if (selectedHp === 'under30') {
-          params.hpMax = 30;
-        } else if (selectedHp === '30to50') {
-          params.hpMin = 30;
-          params.hpMax = 50;
-        } else if (selectedHp === 'over50') {
-          params.hpMin = 50;
+        if (selectedHp) {
+          const matchedHp = HP_FILTER_OPTIONS.find((opt) => opt.value === selectedHp);
+          const legacyHp = LEGACY_HP_RANGES[selectedHp];
+          const range = matchedHp || legacyHp;
+          if (range) {
+            if ('hpMin' in range && range.hpMin !== undefined) params.hpMin = range.hpMin;
+            if ('hpMax' in range && range.hpMax !== undefined) params.hpMax = range.hpMax;
+          }
         }
 
         if (selectedDrive !== '') params.driveType = selectedDrive;
@@ -216,6 +273,23 @@ function TractorsListingContent() {
           params.priceMax = 1000000;
         } else if (selectedPrice === 'over10') {
           params.priceMin = 1000000;
+        }
+
+        if (sortBy === 'price_asc') {
+          params.sortBy = 'price';
+          params.sortOrder = 'asc';
+        } else if (sortBy === 'price_desc') {
+          params.sortBy = 'price';
+          params.sortOrder = 'desc';
+        } else if (sortBy === 'hp_asc') {
+          params.sortBy = 'hp';
+          params.sortOrder = 'asc';
+        } else if (sortBy === 'hp_desc') {
+          params.sortBy = 'hp';
+          params.sortOrder = 'desc';
+        } else {
+          params.sortBy = 'featured';
+          params.sortOrder = 'desc';
         }
 
         const res = await tractorAPI.getAllTractors(params);
@@ -245,25 +319,12 @@ function TractorsListingContent() {
     selectedDrive,
     selectedFuel,
     selectedPrice,
+    sortBy,
   ]);
 
-  // Sorting
-  const sortedTractors = useMemo(() => {
-    const list = [...tractors];
-    if (sortBy === 'price_asc') {
-      return list.sort((a, b) => (a.exShowroomPriceMin || 0) - (b.exShowroomPriceMin || 0));
-    }
-    if (sortBy === 'price_desc') {
-      return list.sort((a, b) => (b.exShowroomPriceMin || 0) - (a.exShowroomPriceMin || 0));
-    }
-    if (sortBy === 'hp_desc') {
-      return list.sort((a, b) => (b.hp || 0) - (a.hp || 0));
-    }
-    if (sortBy === 'hp_asc') {
-      return list.sort((a, b) => (a.hp || 0) - (b.hp || 0));
-    }
-    return list;
-  }, [tractors, sortBy]);
+  // The backend already returns tractors sorted by the requested sortBy/sortOrder,
+  // so we simply use the server-ordered list directly. No client-side re-sort needed.
+  const sortedTractors = tractors;
 
   const activeFiltersCount = useMemo(() => {
     return [
@@ -303,6 +364,26 @@ function TractorsListingContent() {
       } else {
         url.searchParams.delete('family');
       }
+      if (selectedBrand !== '') {
+        url.searchParams.set('brand', String(selectedBrand));
+      }
+      window.history.replaceState(null, '', url.pathname + (url.search ? url.search : ''));
+    }
+  };
+
+  const handleSelectBrand = (brandId: number | '') => {
+    const nextBrand = selectedBrand === brandId ? '' : brandId;
+    setSelectedBrand(nextBrand);
+    setSelectedFamily('');
+    setPage(1);
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      if (nextBrand !== '') {
+        url.searchParams.set('brand', String(nextBrand));
+      } else {
+        url.searchParams.delete('brand');
+      }
+      url.searchParams.delete('family');
       window.history.replaceState(null, '', url.pathname + (url.search ? url.search : ''));
     }
   };
@@ -335,7 +416,7 @@ function TractorsListingContent() {
   };
 
   return (
-    <div className="animate-fade-in mx-auto flex min-h-screen w-full max-w-[1440px] flex-col px-3.5 pt-0 sm:pt-1 lg:pt-2 pb-24 sm:px-6 lg:px-8">
+    <div className="animate-fade-in mx-auto flex w-full max-w-[1440px] flex-col px-3.5 pt-0 sm:pt-1 lg:pt-2 pb-16 lg:pb-0 sm:px-6 lg:px-8">
       {/* ===================== HERO / BANNER SECTION ===================== */}
       {activeBrandDetails ? (
         <div className="relative mb-5 sm:mb-8 md:mb-10 overflow-hidden rounded-[24px] sm:rounded-[30px] md:rounded-[2.5rem] border border-black/10 dark:border-white/10 bg-gradient-to-br from-emerald-500/10 via-white/80 to-amber-500/10 dark:from-emerald-950/40 dark:via-[#111713]/90 dark:to-amber-950/30 p-4 sm:p-6 md:p-10 lg:p-12 shadow-lg dark:shadow-2xl backdrop-blur-xl">
@@ -399,10 +480,7 @@ function TractorsListingContent() {
                   {totalTractors} Models Available
                 </span>
                 <button
-                  onClick={() => {
-                    setSelectedBrand('');
-                    setPage(1);
-                  }}
+                  onClick={() => handleSelectBrand('')}
                   className="inline-flex items-center gap-1 rounded-full border border-black/10 dark:border-white/10 bg-white/80 dark:bg-white/10 px-2.5 sm:px-3 py-0.5 sm:py-1 text-[11px] sm:text-xs font-bold text-foreground/80 hover:bg-black/5 dark:hover:bg-white/15 transition-colors"
                 >
                   <X size={12} className="sm:size-[13px]" /> View All Brands
@@ -453,11 +531,10 @@ function TractorsListingContent() {
                     setSelectedPrice(selectedPrice === 'under5' ? '' : 'under5');
                     setPage(1);
                   }}
-                  className={`shrink-0 whitespace-nowrap rounded-full px-2.5 sm:px-3.5 py-1 text-[11px] sm:text-xs font-bold transition-all ${
-                    selectedPrice === 'under5'
-                      ? 'bg-[var(--color-brand-green)] text-white shadow-sm'
-                      : 'border border-black/5 dark:border-white/10 bg-white/70 dark:bg-white/5 text-foreground/80 hover:bg-black/5 dark:hover:bg-white/10'
-                  }`}
+                  className={`shrink-0 whitespace-nowrap rounded-full px-2.5 sm:px-3.5 py-1 text-[11px] sm:text-xs font-bold transition-all ${selectedPrice === 'under5'
+                    ? 'bg-[var(--color-brand-green)] text-white shadow-sm'
+                    : 'border border-black/5 dark:border-white/10 bg-white/70 dark:bg-white/5 text-foreground/80 hover:bg-black/5 dark:hover:bg-white/10'
+                    }`}
                 >
                   <span className="inline-flex items-center gap-1.5"><Zap size={12} className="text-amber-500 shrink-0" /> Under ₹5 Lakh</span>
                 </button>
@@ -466,11 +543,10 @@ function TractorsListingContent() {
                     setSelectedHp(selectedHp === 'over50' ? '' : 'over50');
                     setPage(1);
                   }}
-                  className={`shrink-0 whitespace-nowrap rounded-full px-2.5 sm:px-3.5 py-1 text-[11px] sm:text-xs font-bold transition-all ${
-                    selectedHp === 'over50'
-                      ? 'bg-[var(--color-brand-green)] text-white shadow-sm'
-                      : 'border border-black/5 dark:border-white/10 bg-white/70 dark:bg-white/5 text-foreground/80 hover:bg-black/5 dark:hover:bg-white/10'
-                  }`}
+                  className={`shrink-0 whitespace-nowrap rounded-full px-2.5 sm:px-3.5 py-1 text-[11px] sm:text-xs font-bold transition-all ${selectedHp === 'over50'
+                    ? 'bg-[var(--color-brand-green)] text-white shadow-sm'
+                    : 'border border-black/5 dark:border-white/10 bg-white/70 dark:bg-white/5 text-foreground/80 hover:bg-black/5 dark:hover:bg-white/10'
+                    }`}
                 >
                   <span className="inline-flex items-center gap-1.5"><Gauge size={12} className="text-blue-500 shrink-0" /> 50+ HP Heavy</span>
                 </button>
@@ -479,11 +555,10 @@ function TractorsListingContent() {
                     setSelectedDrive(selectedDrive === 'FOUR_WD' ? '' : 'FOUR_WD');
                     setPage(1);
                   }}
-                  className={`shrink-0 whitespace-nowrap rounded-full px-2.5 sm:px-3.5 py-1 text-[11px] sm:text-xs font-bold transition-all ${
-                    selectedDrive === 'FOUR_WD'
-                      ? 'bg-[var(--color-brand-green)] text-white shadow-sm'
-                      : 'border border-black/5 dark:border-white/10 bg-white/70 dark:bg-white/5 text-foreground/80 hover:bg-black/5 dark:hover:bg-white/10'
-                  }`}
+                  className={`shrink-0 whitespace-nowrap rounded-full px-2.5 sm:px-3.5 py-1 text-[11px] sm:text-xs font-bold transition-all ${selectedDrive === 'FOUR_WD'
+                    ? 'bg-[var(--color-brand-green)] text-white shadow-sm'
+                    : 'border border-black/5 dark:border-white/10 bg-white/70 dark:bg-white/5 text-foreground/80 hover:bg-black/5 dark:hover:bg-white/10'
+                    }`}
                 >
                   <span className="inline-flex items-center gap-1.5"><Tractor size={12} className="text-[var(--color-brand-green)] shrink-0" /> 4WD Drive</span>
                 </button>
@@ -492,11 +567,10 @@ function TractorsListingContent() {
                     setSelectedHp(selectedHp === '30to50' ? '' : '30to50');
                     setPage(1);
                   }}
-                  className={`shrink-0 whitespace-nowrap rounded-full px-2.5 sm:px-3.5 py-1 text-[11px] sm:text-xs font-bold transition-all ${
-                    selectedHp === '30to50'
-                      ? 'bg-[var(--color-brand-green)] text-white shadow-sm'
-                      : 'border border-black/5 dark:border-white/10 bg-white/70 dark:bg-white/5 text-foreground/80 hover:bg-black/5 dark:hover:bg-white/10'
-                  }`}
+                  className={`shrink-0 whitespace-nowrap rounded-full px-2.5 sm:px-3.5 py-1 text-[11px] sm:text-xs font-bold transition-all ${selectedHp === '30to50'
+                    ? 'bg-[var(--color-brand-green)] text-white shadow-sm'
+                    : 'border border-black/5 dark:border-white/10 bg-white/70 dark:bg-white/5 text-foreground/80 hover:bg-black/5 dark:hover:bg-white/10'
+                    }`}
                 >
                   <span className="inline-flex items-center gap-1.5"><SlidersHorizontal size={12} className="text-emerald-500 shrink-0" /> 30-50 HP Utility</span>
                 </button>
@@ -567,11 +641,10 @@ function TractorsListingContent() {
                 <button
                   type="button"
                   onClick={() => handleSelectFamily('')}
-                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-xs font-black transition-all cursor-pointer whitespace-nowrap ${
-                    selectedFamily === ''
-                      ? 'bg-[var(--color-brand-green)] text-white shadow-md shadow-[var(--color-brand-green)]/20 ring-2 ring-[var(--color-brand-green)]/40'
-                      : 'border border-black/8 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.04] text-foreground/80 hover:bg-black/5 dark:hover:bg-white/10'
-                  }`}
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-xs font-black transition-all cursor-pointer whitespace-nowrap ${selectedFamily === ''
+                    ? 'bg-[var(--color-brand-green)] text-white shadow-md shadow-[var(--color-brand-green)]/20 ring-2 ring-[var(--color-brand-green)]/40'
+                    : 'border border-black/8 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.04] text-foreground/80 hover:bg-black/5 dark:hover:bg-white/10'
+                    }`}
                 >
                   <span>All {activeBrandDetails?.name || 'Brand'} Models</span>
                   {selectedFamily === '' && <Check size={13} strokeWidth={2.5} />}
@@ -579,17 +652,16 @@ function TractorsListingContent() {
 
                 {/* Individual Families */}
                 {families.map((family) => {
-                  const isSelected = selectedFamily === family.id;
+                  const isSelected = selectedFamily !== '' && Number(selectedFamily) === Number(family.id);
                   return (
                     <button
                       key={family.id}
                       type="button"
                       onClick={() => handleSelectFamily(family.id)}
-                      className={`inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-xs font-black transition-all cursor-pointer whitespace-nowrap ${
-                        isSelected
-                          ? 'bg-[var(--color-brand-green)] text-white shadow-md shadow-[var(--color-brand-green)]/20 ring-2 ring-[var(--color-brand-green)]/40'
-                          : 'border border-black/8 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.04] text-foreground/80 hover:bg-black/5 dark:hover:bg-white/10 hover:border-[var(--color-brand-green)]/40'
-                      }`}
+                      className={`inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-xs font-black transition-all cursor-pointer whitespace-nowrap ${isSelected
+                        ? 'bg-[var(--color-brand-green)] text-white shadow-md shadow-[var(--color-brand-green)]/20 ring-2 ring-[var(--color-brand-green)]/40'
+                        : 'border border-black/8 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.04] text-foreground/80 hover:bg-black/5 dark:hover:bg-white/10 hover:border-[var(--color-brand-green)]/40'
+                        }`}
                     >
                       {family.logoUrl && (
                         <img src={family.logoUrl} alt="" className="h-4 w-4 object-contain rounded-full bg-white/80" />
@@ -597,11 +669,10 @@ function TractorsListingContent() {
                       <span>{family.name}</span>
                       {family.tractorCount !== undefined && family.tractorCount > 0 && (
                         <span
-                          className={`rounded-full px-1.5 py-0.5 text-[10px] font-black ${
-                            isSelected
-                              ? 'bg-white/20 text-white'
-                              : 'bg-black/5 dark:bg-white/10 text-muted'
-                          }`}
+                          className={`rounded-full px-1.5 py-0.5 text-[10px] font-black ${isSelected
+                            ? 'bg-white/20 text-white'
+                            : 'bg-black/5 dark:bg-white/10 text-muted'
+                            }`}
                         >
                           {family.tractorCount}
                         </span>
@@ -612,6 +683,164 @@ function TractorsListingContent() {
                 })}
               </>
             ) : null}
+          </div>
+        </div>
+      )}
+
+      {/* ===================== BRAND PAGE HORIZONTAL FILTERS CARD (Desktop) ===================== */}
+      {selectedBrand !== '' && (
+        <div className="animate-fade-in mb-6 hidden lg:flex flex-col gap-4 rounded-[2rem] border border-black/8 dark:border-white/10 bg-white/90 dark:bg-[#121814]/90 p-5 shadow-sm backdrop-blur-xl">
+          <div className="flex items-center justify-between border-b border-black/5 dark:border-white/5 pb-3">
+            <div className="flex items-center gap-2">
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--color-brand-green)]/15 text-[var(--color-brand-green)]">
+                <SlidersHorizontal size={16} />
+              </div>
+              <h3 className="text-base font-black tracking-tight text-foreground">
+                Filter {activeBrandDetails?.name ? `${activeBrandDetails.name} ` : ''}Tractors
+              </h3>
+              {activeFiltersCount > 0 && (
+                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--color-brand-green)] px-1.5 text-[10px] font-black text-white">
+                  {activeFiltersCount}
+                </span>
+              )}
+            </div>
+            {activeFiltersCount > 0 && (
+              <button
+                type="button"
+                onClick={handleClearAll}
+                className="flex items-center gap-1 text-xs font-bold text-[var(--color-brand-orange)] transition-colors hover:underline cursor-pointer"
+              >
+                <RotateCcw size={12} /> Clear All Filters
+              </button>
+            )}
+          </div>
+
+          <div className="grid grid-cols-5 gap-3.5 items-end">
+            {/* 1. Search Model */}
+            <div className="flex flex-col gap-1.5">
+              <span className="text-muted text-[10px] font-black tracking-widest uppercase">
+                Search Model
+              </span>
+              <div className="relative">
+                <Search size={14} className="text-muted absolute top-1/2 left-3 -translate-y-1/2" />
+                <input
+                  type="text"
+                  placeholder={`Search ${activeBrandDetails?.name || ''} model...`}
+                  value={searchQuery}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    setPage(1);
+                  }}
+                  className="w-full rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.04] py-2 pr-8 pl-8 text-xs font-bold text-foreground placeholder:text-muted/60 focus:border-[var(--color-brand-green)] focus:ring-2 focus:ring-[var(--color-brand-green)]/20 focus:outline-none transition-all"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchQuery('');
+                      setPage(1);
+                    }}
+                    className="text-muted hover:text-foreground absolute top-1/2 right-2.5 -translate-y-1/2 cursor-pointer"
+                  >
+                    <X size={13} />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* 2. Horsepower (HP) */}
+            <div className="flex flex-col gap-1.5">
+              <span className="text-muted text-[10px] font-black tracking-widest uppercase">
+                Horsepower (HP)
+              </span>
+              <select
+                value={selectedHp}
+                onChange={(e) => {
+                  setSelectedHp(e.target.value);
+                  setPage(1);
+                }}
+                className="w-full rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.04] px-3 py-2 text-xs font-bold text-foreground focus:border-[var(--color-brand-green)] focus:ring-2 focus:ring-[var(--color-brand-green)]/20 focus:outline-none cursor-pointer transition-all"
+              >
+                {HP_FILTER_OPTIONS.map((hp) => (
+                  <option key={hp.value} value={hp.value} className="bg-background text-foreground">
+                    {hp.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* 3. Drive Type */}
+            <div className="flex flex-col gap-1.5">
+              <span className="text-muted text-[10px] font-black tracking-widest uppercase">
+                Drive Type
+              </span>
+              <div className="grid grid-cols-3 gap-1">
+                {[
+                  { value: '', label: 'All' },
+                  { value: 'TWO_WD', label: '2WD' },
+                  { value: 'FOUR_WD', label: '4WD' },
+                ].map((drive) => {
+                  const isSelected = selectedDrive === drive.value;
+                  return (
+                    <button
+                      key={drive.value}
+                      type="button"
+                      onClick={() => {
+                        setSelectedDrive(isSelected && drive.value !== '' ? '' : drive.value);
+                        setPage(1);
+                      }}
+                      className={`rounded-xl py-2 text-center text-xs font-black transition-all cursor-pointer ${
+                        isSelected
+                          ? 'bg-[var(--color-brand-green)] text-white shadow-sm'
+                          : 'border border-black/8 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.03] text-foreground/80 hover:bg-black/5 dark:hover:bg-white/10'
+                      }`}
+                    >
+                      {drive.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 4. Fuel Type */}
+            <div className="flex flex-col gap-1.5">
+              <span className="text-muted text-[10px] font-black tracking-widest uppercase">
+                Fuel Type
+              </span>
+              <select
+                value={selectedFuel}
+                onChange={(e) => {
+                  setSelectedFuel(e.target.value);
+                  setPage(1);
+                }}
+                className="w-full rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.04] px-3 py-2 text-xs font-bold text-foreground focus:border-[var(--color-brand-green)] focus:ring-2 focus:ring-[var(--color-brand-green)]/20 focus:outline-none cursor-pointer transition-all"
+              >
+                <option value="" className="bg-background text-foreground">All Fuel Types</option>
+                <option value="DIESEL" className="bg-background text-foreground">Diesel</option>
+                <option value="ELECTRIC" className="bg-background text-foreground">Electric</option>
+                <option value="CNG" className="bg-background text-foreground">CNG</option>
+              </select>
+            </div>
+
+            {/* 5. Budget / Price */}
+            <div className="flex flex-col gap-1.5">
+              <span className="text-muted text-[10px] font-black tracking-widest uppercase">
+                Budget / Price
+              </span>
+              <select
+                value={selectedPrice}
+                onChange={(e) => {
+                  setSelectedPrice(e.target.value);
+                  setPage(1);
+                }}
+                className="w-full rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.04] px-3 py-2 text-xs font-bold text-foreground focus:border-[var(--color-brand-green)] focus:ring-2 focus:ring-[var(--color-brand-green)]/20 focus:outline-none cursor-pointer transition-all"
+              >
+                <option value="" className="bg-background text-foreground">All Price Ranges</option>
+                <option value="under5" className="bg-background text-foreground">Under ₹ 5 Lakh</option>
+                <option value="5to10" className="bg-background text-foreground">₹ 5 - 10 Lakh</option>
+                <option value="over10" className="bg-background text-foreground">Above ₹ 10 Lakh</option>
+              </select>
+            </div>
           </div>
         </div>
       )}
@@ -634,53 +863,27 @@ function TractorsListingContent() {
         </button>
 
         {/* HP Pills */}
-        <button
-          type="button"
-          onClick={() => {
-            setSelectedHp(selectedHp === 'under30' ? '' : 'under30');
-            setPage(1);
-          }}
-          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-2 text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
-            selectedHp === 'under30'
-              ? 'bg-[var(--color-brand-green)] text-white shadow-sm'
-              : 'border border-black/8 dark:border-white/10 bg-white/80 dark:bg-white/5 text-foreground/80'
-          }`}
-        >
-          <span>&lt; 30 HP</span>
-          {selectedHp === 'under30' && <X size={12} strokeWidth={2.5} />}
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            setSelectedHp(selectedHp === '30to50' ? '' : '30to50');
-            setPage(1);
-          }}
-          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-2 text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
-            selectedHp === '30to50'
-              ? 'bg-[var(--color-brand-green)] text-white shadow-sm'
-              : 'border border-black/8 dark:border-white/10 bg-white/80 dark:bg-white/5 text-foreground/80'
-          }`}
-        >
-          <span>30-50 HP</span>
-          {selectedHp === '30to50' && <X size={12} strokeWidth={2.5} />}
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            setSelectedHp(selectedHp === 'over50' ? '' : 'over50');
-            setPage(1);
-          }}
-          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-2 text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
-            selectedHp === 'over50'
-              ? 'bg-[var(--color-brand-green)] text-white shadow-sm'
-              : 'border border-black/8 dark:border-white/10 bg-white/80 dark:bg-white/5 text-foreground/80'
-          }`}
-        >
-          <span>&gt; 50 HP</span>
-          {selectedHp === 'over50' && <X size={12} strokeWidth={2.5} />}
-        </button>
+        {HP_FILTER_OPTIONS.filter((hp) => hp.value !== '').map((hp) => {
+          const isSelected = selectedHp === hp.value;
+          return (
+            <button
+              key={hp.value}
+              type="button"
+              onClick={() => {
+                setSelectedHp(isSelected ? '' : hp.value);
+                setPage(1);
+              }}
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-2 text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                isSelected
+                  ? 'bg-[var(--color-brand-green)] text-white shadow-sm'
+                  : 'border border-black/8 dark:border-white/10 bg-white/80 dark:bg-white/5 text-foreground/80'
+              }`}
+            >
+              <span>{hp.shortLabel}</span>
+              {isSelected && <X size={12} strokeWidth={2.5} />}
+            </button>
+          );
+        })}
 
         {/* Drive Type Pills */}
         <button
@@ -689,11 +892,10 @@ function TractorsListingContent() {
             setSelectedDrive(selectedDrive === 'TWO_WD' ? '' : 'TWO_WD');
             setPage(1);
           }}
-          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-2 text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
-            selectedDrive === 'TWO_WD'
-              ? 'bg-[var(--color-brand-green)] text-white shadow-sm'
-              : 'border border-black/8 dark:border-white/10 bg-white/80 dark:bg-white/5 text-foreground/80'
-          }`}
+          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-2 text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${selectedDrive === 'TWO_WD'
+            ? 'bg-[var(--color-brand-green)] text-white shadow-sm'
+            : 'border border-black/8 dark:border-white/10 bg-white/80 dark:bg-white/5 text-foreground/80'
+            }`}
         >
           <span>2WD</span>
           {selectedDrive === 'TWO_WD' && <X size={12} strokeWidth={2.5} />}
@@ -705,11 +907,10 @@ function TractorsListingContent() {
             setSelectedDrive(selectedDrive === 'FOUR_WD' ? '' : 'FOUR_WD');
             setPage(1);
           }}
-          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-2 text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
-            selectedDrive === 'FOUR_WD'
-              ? 'bg-[var(--color-brand-green)] text-white shadow-sm'
-              : 'border border-black/8 dark:border-white/10 bg-white/80 dark:bg-white/5 text-foreground/80'
-          }`}
+          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-2 text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${selectedDrive === 'FOUR_WD'
+            ? 'bg-[var(--color-brand-green)] text-white shadow-sm'
+            : 'border border-black/8 dark:border-white/10 bg-white/80 dark:bg-white/5 text-foreground/80'
+            }`}
         >
           <span>4WD</span>
           {selectedDrive === 'FOUR_WD' && <X size={12} strokeWidth={2.5} />}
@@ -722,11 +923,10 @@ function TractorsListingContent() {
             setSelectedPrice(selectedPrice === 'under5' ? '' : 'under5');
             setPage(1);
           }}
-          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-2 text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
-            selectedPrice === 'under5'
-              ? 'bg-[var(--color-brand-green)] text-white shadow-sm'
-              : 'border border-black/8 dark:border-white/10 bg-white/80 dark:bg-white/5 text-foreground/80'
-          }`}
+          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-2 text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${selectedPrice === 'under5'
+            ? 'bg-[var(--color-brand-green)] text-white shadow-sm'
+            : 'border border-black/8 dark:border-white/10 bg-white/80 dark:bg-white/5 text-foreground/80'
+            }`}
         >
           <span>&lt; ₹5 Lakh</span>
           {selectedPrice === 'under5' && <X size={12} strokeWidth={2.5} />}
@@ -738,11 +938,10 @@ function TractorsListingContent() {
             setSelectedPrice(selectedPrice === '5to10' ? '' : '5to10');
             setPage(1);
           }}
-          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-2 text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
-            selectedPrice === '5to10'
-              ? 'bg-[var(--color-brand-green)] text-white shadow-sm'
-              : 'border border-black/8 dark:border-white/10 bg-white/80 dark:bg-white/5 text-foreground/80'
-          }`}
+          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-2 text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${selectedPrice === '5to10'
+            ? 'bg-[var(--color-brand-green)] text-white shadow-sm'
+            : 'border border-black/8 dark:border-white/10 bg-white/80 dark:bg-white/5 text-foreground/80'
+            }`}
         >
           <span>₹5 - 10 Lakh</span>
           {selectedPrice === '5to10' && <X size={12} strokeWidth={2.5} />}
@@ -754,11 +953,10 @@ function TractorsListingContent() {
             setSelectedPrice(selectedPrice === 'over10' ? '' : 'over10');
             setPage(1);
           }}
-          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-2 text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
-            selectedPrice === 'over10'
-              ? 'bg-[var(--color-brand-green)] text-white shadow-sm'
-              : 'border border-black/8 dark:border-white/10 bg-white/80 dark:bg-white/5 text-foreground/80'
-          }`}
+          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-2 text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${selectedPrice === 'over10'
+            ? 'bg-[var(--color-brand-green)] text-white shadow-sm'
+            : 'border border-black/8 dark:border-white/10 bg-white/80 dark:bg-white/5 text-foreground/80'
+            }`}
         >
           <span>&gt; ₹10 Lakh</span>
           {selectedPrice === 'over10' && <X size={12} strokeWidth={2.5} />}
@@ -779,7 +977,8 @@ function TractorsListingContent() {
 
       {/* ===================== MAIN CONTENT & SIDEBAR ===================== */}
       <div className="flex flex-col items-start gap-8 lg:flex-row w-full">
-        {/* ===================== DESKTOP SIDEBAR FILTERS ===================== */}
+        {/* ===================== DESKTOP SIDEBAR FILTERS (Hidden on Brand Pages) ===================== */}
+        {selectedBrand === '' && (
         <aside className="hidden lg:block w-full flex-shrink-0 lg:w-72">
           <div className="lg:sticky lg:top-28 flex flex-col gap-6 rounded-[2rem] border border-black/8 dark:border-white/10 bg-white/90 dark:bg-[#121814]/90 p-6 shadow-xl backdrop-blur-xl">
             {/* Header */}
@@ -841,36 +1040,26 @@ function TractorsListingContent() {
               </span>
               <div className="custom-scrollbar flex max-h-56 flex-col gap-1 overflow-y-auto pr-1">
                 <button
-                  onClick={() => {
-                    setSelectedBrand('');
-                    setSelectedFamily('');
-                    setPage(1);
-                  }}
-                  className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm font-bold transition-all ${
-                    selectedBrand === ''
-                      ? 'bg-[var(--color-brand-green)] text-white shadow-sm'
-                      : 'text-foreground/80 hover:bg-black/5 dark:hover:bg-white/5'
-                  }`}
+                  onClick={() => handleSelectBrand('')}
+                  className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm font-bold transition-all ${selectedBrand === ''
+                    ? 'bg-[var(--color-brand-green)] text-white shadow-sm'
+                    : 'text-foreground/80 hover:bg-black/5 dark:hover:bg-white/5'
+                    }`}
                 >
                   <span>All Brands</span>
                   {selectedBrand === '' && <Check size={15} strokeWidth={2.5} />}
                 </button>
 
                 {brands.map((brand) => {
-                  const isSelected = selectedBrand === brand.id;
+                  const isSelected = selectedBrand !== '' && Number(selectedBrand) === Number(brand.id);
                   return (
                     <button
                       key={brand.id}
-                      onClick={() => {
-                        setSelectedBrand(isSelected ? '' : brand.id);
-                        setSelectedFamily('');
-                        setPage(1);
-                      }}
-                      className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm font-bold transition-all ${
-                        isSelected
-                          ? 'bg-[var(--color-brand-green)] text-white shadow-sm'
-                          : 'text-foreground/80 hover:bg-black/5 dark:hover:bg-white/5'
-                      }`}
+                      onClick={() => handleSelectBrand(isSelected ? '' : brand.id)}
+                      className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm font-bold transition-all ${isSelected
+                        ? 'bg-[var(--color-brand-green)] text-white shadow-sm'
+                        : 'text-foreground/80 hover:bg-black/5 dark:hover:bg-white/5'
+                        }`}
                     >
                       <span className="truncate">{brand.name}</span>
                       {isSelected && <Check size={15} strokeWidth={2.5} />}
@@ -899,27 +1088,25 @@ function TractorsListingContent() {
                 <div className="custom-scrollbar flex max-h-48 flex-col gap-1 overflow-y-auto pr-1">
                   <button
                     onClick={() => handleSelectFamily('')}
-                    className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm font-bold transition-all ${
-                      selectedFamily === ''
-                        ? 'bg-[var(--color-brand-green)] text-white shadow-sm'
-                        : 'text-foreground/80 hover:bg-black/5 dark:hover:bg-white/5'
-                    }`}
+                    className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm font-bold transition-all ${selectedFamily === ''
+                      ? 'bg-[var(--color-brand-green)] text-white shadow-sm'
+                      : 'text-foreground/80 hover:bg-black/5 dark:hover:bg-white/5'
+                      }`}
                   >
                     <span>All Families</span>
                     {selectedFamily === '' && <Check size={15} strokeWidth={2.5} />}
                   </button>
 
                   {families.map((family) => {
-                    const isSelected = selectedFamily === family.id;
+                    const isSelected = selectedFamily !== '' && Number(selectedFamily) === Number(family.id);
                     return (
                       <button
                         key={family.id}
                         onClick={() => handleSelectFamily(family.id)}
-                        className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm font-bold transition-all ${
-                          isSelected
-                            ? 'bg-[var(--color-brand-green)] text-white shadow-sm'
-                            : 'text-foreground/80 hover:bg-black/5 dark:hover:bg-white/5'
-                        }`}
+                        className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm font-bold transition-all ${isSelected
+                          ? 'bg-[var(--color-brand-green)] text-white shadow-sm'
+                          : 'text-foreground/80 hover:bg-black/5 dark:hover:bg-white/5'
+                          }`}
                       >
                         <span className="truncate">{family.name}</span>
                         <div className="flex items-center gap-1.5 shrink-0">
@@ -943,12 +1130,7 @@ function TractorsListingContent() {
                 Horsepower (HP)
               </span>
               <div className="grid grid-cols-1 gap-1.5">
-                {[
-                  { value: '', label: 'All HP Range' },
-                  { value: 'under30', label: '< 30 HP (Mini / Orchard)' },
-                  { value: '30to50', label: '30 - 50 HP (Utility)' },
-                  { value: 'over50', label: '> 50 HP (Heavy Duty)' },
-                ].map((hp) => {
+                {HP_FILTER_OPTIONS.map((hp) => {
                   const isSelected = selectedHp === hp.value;
                   return (
                     <button
@@ -957,11 +1139,10 @@ function TractorsListingContent() {
                         setSelectedHp(isSelected && hp.value !== '' ? '' : hp.value);
                         setPage(1);
                       }}
-                      className={`flex items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-bold transition-all ${
-                        isSelected
-                          ? 'bg-[var(--color-brand-green)] text-white shadow-sm'
-                          : 'border border-black/5 dark:border-white/5 bg-black/[0.02] dark:bg-white/[0.03] text-foreground/80 hover:bg-black/5 dark:hover:bg-white/10'
-                      }`}
+                      className={`flex items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-bold transition-all ${isSelected
+                        ? 'bg-[var(--color-brand-green)] text-white shadow-sm'
+                        : 'border border-black/5 dark:border-white/5 bg-black/[0.02] dark:bg-white/[0.03] text-foreground/80 hover:bg-black/5 dark:hover:bg-white/10'
+                        }`}
                     >
                       <span>{hp.label}</span>
                       {isSelected && <Check size={13} strokeWidth={2.5} />}
@@ -990,11 +1171,10 @@ function TractorsListingContent() {
                         setSelectedDrive(isSelected && drive.value !== '' ? '' : drive.value);
                         setPage(1);
                       }}
-                      className={`rounded-xl py-2 text-center text-xs font-black transition-all ${
-                        isSelected
-                          ? 'bg-[var(--color-brand-green)] text-white shadow-sm'
-                          : 'border border-black/5 dark:border-white/5 bg-black/[0.02] dark:bg-white/[0.03] text-foreground/80 hover:bg-black/5 dark:hover:bg-white/10'
-                      }`}
+                      className={`rounded-xl py-2 text-center text-xs font-black transition-all ${isSelected
+                        ? 'bg-[var(--color-brand-green)] text-white shadow-sm'
+                        : 'border border-black/5 dark:border-white/5 bg-black/[0.02] dark:bg-white/[0.03] text-foreground/80 hover:bg-black/5 dark:hover:bg-white/10'
+                        }`}
                     >
                       {drive.label}
                     </button>
@@ -1023,11 +1203,10 @@ function TractorsListingContent() {
                         setSelectedFuel(isSelected && fuel.value !== '' ? '' : fuel.value);
                         setPage(1);
                       }}
-                      className={`rounded-xl py-2 text-center text-xs font-black transition-all ${
-                        isSelected
-                          ? 'bg-[var(--color-brand-green)] text-white shadow-sm'
-                          : 'border border-black/5 dark:border-white/5 bg-black/[0.02] dark:bg-white/[0.03] text-foreground/80 hover:bg-black/5 dark:hover:bg-white/10'
-                      }`}
+                      className={`rounded-xl py-2 text-center text-xs font-black transition-all ${isSelected
+                        ? 'bg-[var(--color-brand-green)] text-white shadow-sm'
+                        : 'border border-black/5 dark:border-white/5 bg-black/[0.02] dark:bg-white/[0.03] text-foreground/80 hover:bg-black/5 dark:hover:bg-white/10'
+                        }`}
                     >
                       {fuel.label}
                     </button>
@@ -1056,11 +1235,10 @@ function TractorsListingContent() {
                         setSelectedPrice(isSelected && price.value !== '' ? '' : price.value);
                         setPage(1);
                       }}
-                      className={`flex items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-bold transition-all ${
-                        isSelected
-                          ? 'bg-[var(--color-brand-green)] text-white shadow-sm'
-                          : 'border border-black/5 dark:border-white/5 bg-black/[0.02] dark:bg-white/[0.03] text-foreground/80 hover:bg-black/5 dark:hover:bg-white/10'
-                      }`}
+                      className={`flex items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-bold transition-all ${isSelected
+                        ? 'bg-[var(--color-brand-green)] text-white shadow-sm'
+                        : 'border border-black/5 dark:border-white/5 bg-black/[0.02] dark:bg-white/[0.03] text-foreground/80 hover:bg-black/5 dark:hover:bg-white/10'
+                        }`}
                     >
                       <span>{price.label}</span>
                       {isSelected && <Check size={13} strokeWidth={2.5} />}
@@ -1071,6 +1249,7 @@ function TractorsListingContent() {
             </div>
           </div>
         </aside>
+        )}
 
         {/* ===================== MAIN LISTING AREA ===================== */}
         <div className="flex w-full min-w-0 flex-1 flex-col gap-6">
@@ -1095,17 +1274,7 @@ function TractorsListingContent() {
                     <span className="inline-flex items-center gap-1 rounded-full bg-[var(--color-brand-green)]/10 px-2.5 py-0.5 text-xs font-bold text-[var(--color-brand-green)]">
                       {brands.find((b) => b.id === selectedBrand)?.name || 'Brand'}
                       <button
-                        onClick={() => {
-                          setSelectedBrand('');
-                          setSelectedFamily('');
-                          setPage(1);
-                          if (typeof window !== 'undefined') {
-                            const url = new URL(window.location.href);
-                            url.searchParams.delete('brand');
-                            url.searchParams.delete('family');
-                            window.history.replaceState(null, '', url.pathname + (url.search ? url.search : ''));
-                          }
-                        }}
+                        onClick={() => handleSelectBrand('')}
                         className="hover:text-[var(--color-brand-orange)]"
                       >
                         <X size={12} strokeWidth={2.5} />
@@ -1125,11 +1294,9 @@ function TractorsListingContent() {
                   )}
                   {selectedHp !== '' && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-[var(--color-brand-green)]/10 px-2.5 py-0.5 text-xs font-bold text-[var(--color-brand-green)]">
-                      {selectedHp === 'under30'
-                        ? '< 30 HP'
-                        : selectedHp === '30to50'
-                        ? '30-50 HP'
-                        : '> 50 HP'}
+                      {HP_FILTER_OPTIONS.find((opt) => opt.value === selectedHp)?.shortLabel ||
+                        LEGACY_HP_RANGES[selectedHp]?.label ||
+                        selectedHp}
                       <button
                         onClick={() => {
                           setSelectedHp('');
@@ -1174,8 +1341,8 @@ function TractorsListingContent() {
                       {selectedPrice === 'under5'
                         ? '< ₹5L'
                         : selectedPrice === '5to10'
-                        ? '₹5-10L'
-                        : '> ₹10L'}
+                          ? '₹5-10L'
+                          : '> ₹10L'}
                       <button
                         onClick={() => {
                           setSelectedPrice('');
@@ -1219,7 +1386,7 @@ function TractorsListingContent() {
                 <select
                   suppressHydrationWarning
                   value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value as any)}
+                  onChange={(e) => { setSortBy(e.target.value as any); setPage(1); }}
                   className="bg-transparent text-xs font-bold text-foreground focus:outline-none cursor-pointer"
                 >
                   <option value="featured" className="bg-background text-foreground">
@@ -1246,11 +1413,10 @@ function TractorsListingContent() {
                   suppressHydrationWarning
                   onClick={() => setViewMode('grid')}
                   title="Grid View"
-                  className={`rounded-lg p-1.5 transition-all ${
-                    viewMode === 'grid'
-                      ? 'bg-[var(--color-brand-green)] text-white shadow-sm'
-                      : 'text-muted hover:text-foreground'
-                  }`}
+                  className={`rounded-lg p-1.5 transition-all ${viewMode === 'grid'
+                    ? 'bg-[var(--color-brand-green)] text-white shadow-sm'
+                    : 'text-muted hover:text-foreground'
+                    }`}
                 >
                   <Grid3X3 size={17} />
                 </button>
@@ -1258,11 +1424,10 @@ function TractorsListingContent() {
                   suppressHydrationWarning
                   onClick={() => setViewMode('list')}
                   title="List View"
-                  className={`rounded-lg p-1.5 transition-all ${
-                    viewMode === 'list'
-                      ? 'bg-[var(--color-brand-green)] text-white shadow-sm'
-                      : 'text-muted hover:text-foreground'
-                  }`}
+                  className={`rounded-lg p-1.5 transition-all ${viewMode === 'list'
+                    ? 'bg-[var(--color-brand-green)] text-white shadow-sm'
+                    : 'text-muted hover:text-foreground'
+                    }`}
                 >
                   <List size={17} />
                 </button>
@@ -1310,9 +1475,12 @@ function TractorsListingContent() {
             </div>
           ) : (
             <div
-              className={`grid gap-6 ${
-                viewMode === 'grid' ? 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3' : 'grid-cols-1'
-              }`}
+              className={`grid gap-6 ${viewMode === 'grid'
+                ? selectedBrand !== ''
+                  ? 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
+                  : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3'
+                : 'grid-cols-1'
+                }`}
             >
               {sortedTractors.map((tractor) => {
                 const primaryImage =
@@ -1335,7 +1503,7 @@ function TractorsListingContent() {
                       className="group relative flex flex-col gap-6 overflow-hidden rounded-[2.25rem] border border-black/8 dark:border-white/10 bg-white/90 dark:bg-[#121814]/90 p-6 shadow-sm backdrop-blur-md transition-all duration-300 hover:-translate-y-1 hover:border-[var(--color-brand-green)]/40 hover:shadow-xl sm:flex-row"
                     >
                       {/* Image Box */}
-                      <div className="group/img relative flex h-52 w-full shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-black/5 dark:border-white/5 bg-foreground/5 sm:w-72">
+                      <div className="group/img relative flex h-52 w-full shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-black/5 dark:border-white/5 bg-white dark:bg-white sm:w-72">
                         {tractor.brand?.name && (
                           <div className="absolute top-3 left-3 z-10 rounded-full border border-black/5 dark:border-white/10 bg-white/95 dark:bg-black/80 px-2.5 py-0.5 text-[10px] font-black tracking-wider text-[var(--color-brand-green)] uppercase shadow-xs backdrop-blur-md">
                             {tractor.brand.name}
@@ -1436,7 +1604,7 @@ function TractorsListingContent() {
                     className="group relative flex flex-col overflow-hidden rounded-[2.25rem] border border-black/8 dark:border-white/10 bg-white/90 dark:bg-[#121814]/90 p-5 shadow-sm backdrop-blur-md transition-all duration-300 hover:-translate-y-1.5 hover:border-[var(--color-brand-green)]/40 hover:shadow-2xl hover:shadow-[var(--color-brand-green)]/10"
                   >
                     {/* Image Area */}
-                    <div className="group/img relative mb-4 flex h-52 w-full items-center justify-center overflow-hidden rounded-2xl border border-black/5 dark:border-white/5 bg-foreground/5">
+                    <div className="group/img relative mb-4 flex h-52 w-full items-center justify-center overflow-hidden rounded-2xl border border-black/5 dark:border-white/5 bg-white dark:bg-white">
                       {/* Floating Brand Badge */}
                       {tractor.brand?.name && (
                         <div className="absolute top-3 left-3 z-10 rounded-full border border-black/5 dark:border-white/10 bg-white/95 dark:bg-black/80 px-2.5 py-0.5 text-[10px] font-black tracking-wider text-[var(--color-brand-green)] uppercase shadow-xs backdrop-blur-md">
@@ -1518,15 +1686,14 @@ function TractorsListingContent() {
 
           {/* ===================== PAGINATION ===================== */}
           {totalPages > 1 && (
-            <div className="mt-12 flex items-center justify-center gap-3">
+            <div className="mt-8 flex items-center justify-center gap-3">
               <button
                 onClick={() => handlePageChange(page - 1)}
                 disabled={page === 1}
-                className={`flex h-11 w-11 items-center justify-center rounded-full border transition-all ${
-                  page === 1
-                    ? 'border-transparent bg-foreground/5 text-muted cursor-not-allowed opacity-50'
-                    : 'border-black/10 dark:border-white/10 bg-white/80 dark:bg-white/5 text-foreground hover:border-[var(--color-brand-green)] hover:text-[var(--color-brand-green)] shadow-sm hover:scale-105'
-                }`}
+                className={`flex h-11 w-11 items-center justify-center rounded-full border transition-all ${page === 1
+                  ? 'border-transparent bg-foreground/5 text-muted cursor-not-allowed opacity-50'
+                  : 'border-black/10 dark:border-white/10 bg-white/80 dark:bg-white/5 text-foreground hover:border-[var(--color-brand-green)] hover:text-[var(--color-brand-green)] shadow-sm hover:scale-105'
+                  }`}
               >
                 <ChevronLeft size={18} strokeWidth={2.5} />
               </button>
@@ -1551,11 +1718,10 @@ function TractorsListingContent() {
                     <button
                       key={pageNum}
                       onClick={() => handlePageChange(pageNum)}
-                      className={`h-11 w-11 rounded-full text-xs font-black transition-all ${
-                        isActive
-                          ? 'bg-[var(--color-brand-green)] text-white shadow-md shadow-[var(--color-brand-green)]/30 scale-105'
-                          : 'border border-black/5 dark:border-white/5 bg-white/60 dark:bg-white/5 text-foreground/80 hover:bg-black/5 dark:hover:bg-white/10'
-                      }`}
+                      className={`h-11 w-11 rounded-full text-xs font-black transition-all ${isActive
+                        ? 'bg-[var(--color-brand-green)] text-white shadow-md shadow-[var(--color-brand-green)]/30 scale-105'
+                        : 'border border-black/5 dark:border-white/5 bg-white/60 dark:bg-white/5 text-foreground/80 hover:bg-black/5 dark:hover:bg-white/10'
+                        }`}
                     >
                       {pageNum}
                     </button>
@@ -1566,11 +1732,10 @@ function TractorsListingContent() {
               <button
                 onClick={() => handlePageChange(page + 1)}
                 disabled={page === totalPages}
-                className={`flex h-11 w-11 items-center justify-center rounded-full border transition-all ${
-                  page === totalPages
-                    ? 'border-transparent bg-foreground/5 text-muted cursor-not-allowed opacity-50'
-                    : 'border-black/10 dark:border-white/10 bg-white/80 dark:bg-white/5 text-foreground hover:border-[var(--color-brand-green)] hover:text-[var(--color-brand-green)] shadow-sm hover:scale-105'
-                }`}
+                className={`flex h-11 w-11 items-center justify-center rounded-full border transition-all ${page === totalPages
+                  ? 'border-transparent bg-foreground/5 text-muted cursor-not-allowed opacity-50'
+                  : 'border-black/10 dark:border-white/10 bg-white/80 dark:bg-white/5 text-foreground hover:border-[var(--color-brand-green)] hover:text-[var(--color-brand-green)] shadow-sm hover:scale-105'
+                  }`}
               >
                 <ChevronRight size={18} strokeWidth={2.5} />
               </button>
@@ -1648,28 +1813,26 @@ function TractorsListingContent() {
                     <button
                       type="button"
                       onClick={() => handleSelectFamily('')}
-                      className={`flex items-center justify-between rounded-xl p-3 text-left text-xs font-bold transition-all cursor-pointer ${
-                        selectedFamily === ''
-                          ? 'border-2 border-[var(--color-brand-green)] bg-[var(--color-brand-green)]/10 text-[var(--color-brand-green)]'
-                          : 'border border-black/8 dark:border-white/10 bg-foreground/[0.02] text-foreground/80'
-                      }`}
+                      className={`flex items-center justify-between rounded-xl p-3 text-left text-xs font-bold transition-all cursor-pointer ${selectedFamily === ''
+                        ? 'border-2 border-[var(--color-brand-green)] bg-[var(--color-brand-green)]/10 text-[var(--color-brand-green)]'
+                        : 'border border-black/8 dark:border-white/10 bg-foreground/[0.02] text-foreground/80'
+                        }`}
                     >
                       <span>All Models</span>
                       {selectedFamily === '' && <Check size={14} className="text-[var(--color-brand-green)]" />}
                     </button>
 
                     {families.map((family) => {
-                      const isSelected = selectedFamily === family.id;
+                      const isSelected = selectedFamily !== '' && Number(selectedFamily) === Number(family.id);
                       return (
                         <button
                           key={family.id}
                           type="button"
                           onClick={() => handleSelectFamily(family.id)}
-                          className={`flex items-center justify-between rounded-xl p-3 text-left text-xs font-bold transition-all cursor-pointer ${
-                            isSelected
-                              ? 'border-2 border-[var(--color-brand-green)] bg-[var(--color-brand-green)]/10 text-[var(--color-brand-green)] shadow-sm'
-                              : 'border border-black/8 dark:border-white/10 bg-foreground/[0.02] text-foreground/80'
-                          }`}
+                          className={`flex items-center justify-between rounded-xl p-3 text-left text-xs font-bold transition-all cursor-pointer ${isSelected
+                            ? 'border-2 border-[var(--color-brand-green)] bg-[var(--color-brand-green)]/10 text-[var(--color-brand-green)] shadow-sm'
+                            : 'border border-black/8 dark:border-white/10 bg-foreground/[0.02] text-foreground/80'
+                            }`}
                         >
                           <div className="flex flex-col truncate pr-1">
                             <span className="truncate">{family.name}</span>
@@ -1693,12 +1856,7 @@ function TractorsListingContent() {
                   Horsepower (HP Range)
                 </span>
                 <div className="grid grid-cols-2 gap-2">
-                  {[
-                    { value: '', label: 'All HP Range', desc: 'Any Horsepower' },
-                    { value: 'under30', label: '< 30 HP', desc: 'Mini & Orchard' },
-                    { value: '30to50', label: '30 - 50 HP', desc: 'Utility & Farm' },
-                    { value: 'over50', label: '> 50 HP', desc: 'Heavy Duty' },
-                  ].map((hp) => {
+                  {HP_FILTER_OPTIONS.map((hp) => {
                     const isSelected = selectedHp === hp.value;
                     return (
                       <button
@@ -1708,11 +1866,10 @@ function TractorsListingContent() {
                           setSelectedHp(isSelected && hp.value !== '' ? '' : hp.value);
                           setPage(1);
                         }}
-                        className={`flex flex-col rounded-xl p-3 text-left transition-all cursor-pointer ${
-                          isSelected
-                            ? 'border-2 border-[var(--color-brand-green)] bg-[var(--color-brand-green)]/10 text-[var(--color-brand-green)] shadow-sm'
-                            : 'border border-black/8 dark:border-white/10 bg-foreground/[0.02] text-foreground/80'
-                        }`}
+                        className={`flex flex-col rounded-xl p-3 text-left transition-all cursor-pointer ${isSelected
+                          ? 'border-2 border-[var(--color-brand-green)] bg-[var(--color-brand-green)]/10 text-[var(--color-brand-green)] shadow-sm'
+                          : 'border border-black/8 dark:border-white/10 bg-foreground/[0.02] text-foreground/80'
+                          }`}
                       >
                         <div className="flex items-center justify-between w-full">
                           <span className="text-xs font-black">{hp.label}</span>
@@ -1745,11 +1902,10 @@ function TractorsListingContent() {
                           setSelectedDrive(isSelected && drive.value !== '' ? '' : drive.value);
                           setPage(1);
                         }}
-                        className={`rounded-xl py-3 text-center text-xs font-black transition-all cursor-pointer ${
-                          isSelected
-                            ? 'bg-[var(--color-brand-green)] text-white shadow-sm'
-                            : 'border border-black/8 dark:border-white/10 bg-foreground/[0.02] text-foreground/80'
-                        }`}
+                        className={`rounded-xl py-3 text-center text-xs font-black transition-all cursor-pointer ${isSelected
+                          ? 'bg-[var(--color-brand-green)] text-white shadow-sm'
+                          : 'border border-black/8 dark:border-white/10 bg-foreground/[0.02] text-foreground/80'
+                          }`}
                       >
                         {drive.label}
                       </button>
@@ -1779,11 +1935,10 @@ function TractorsListingContent() {
                           setSelectedPrice(isSelected && price.value !== '' ? '' : price.value);
                           setPage(1);
                         }}
-                        className={`flex items-center justify-between rounded-xl p-3 text-left text-xs font-black transition-all cursor-pointer ${
-                          isSelected
-                            ? 'border-2 border-[var(--color-brand-green)] bg-[var(--color-brand-green)]/10 text-[var(--color-brand-green)] shadow-sm'
-                            : 'border border-black/8 dark:border-white/10 bg-foreground/[0.02] text-foreground/80'
-                        }`}
+                        className={`flex items-center justify-between rounded-xl p-3 text-left text-xs font-black transition-all cursor-pointer ${isSelected
+                          ? 'border-2 border-[var(--color-brand-green)] bg-[var(--color-brand-green)]/10 text-[var(--color-brand-green)] shadow-sm'
+                          : 'border border-black/8 dark:border-white/10 bg-foreground/[0.02] text-foreground/80'
+                          }`}
                       >
                         <span>{price.label}</span>
                         {isSelected && <Check size={14} className="text-[var(--color-brand-green)]" />}
@@ -1821,22 +1976,11 @@ function TractorsListingContent() {
                 <div className="custom-scrollbar max-h-40 overflow-y-auto space-y-1 pr-1">
                   <button
                     type="button"
-                    onClick={() => {
-                      setSelectedBrand('');
-                      setSelectedFamily('');
-                      setPage(1);
-                      if (typeof window !== 'undefined') {
-                        const url = new URL(window.location.href);
-                        url.searchParams.delete('brand');
-                        url.searchParams.delete('family');
-                        window.history.replaceState(null, '', url.pathname + (url.search ? url.search : ''));
-                      }
-                    }}
-                    className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-bold transition-all cursor-pointer ${
-                      selectedBrand === ''
-                        ? 'bg-[var(--color-brand-green)] text-white shadow-sm'
-                        : 'text-foreground/80 hover:bg-black/5 dark:hover:bg-white/5'
-                    }`}
+                    onClick={() => handleSelectBrand('')}
+                    className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-bold transition-all cursor-pointer ${selectedBrand === ''
+                      ? 'bg-[var(--color-brand-green)] text-white shadow-sm'
+                      : 'text-foreground/80 hover:bg-black/5 dark:hover:bg-white/5'
+                      }`}
                   >
                     <span>All Brands</span>
                     {selectedBrand === '' && <Check size={13} strokeWidth={2.5} />}
@@ -1847,32 +1991,16 @@ function TractorsListingContent() {
                       !brandSearchInput || b.name.toLowerCase().includes(brandSearchInput.toLowerCase())
                     )
                     .map((b) => {
-                      const isSelected = selectedBrand === b.id;
+                      const isSelected = selectedBrand !== '' && Number(selectedBrand) === Number(b.id);
                       return (
                         <button
                           key={b.id}
                           type="button"
-                          onClick={() => {
-                            const nextBrand = isSelected ? '' : b.id;
-                            setSelectedBrand(nextBrand);
-                            setSelectedFamily('');
-                            setPage(1);
-                            if (typeof window !== 'undefined') {
-                              const url = new URL(window.location.href);
-                              if (nextBrand !== '') {
-                                url.searchParams.set('brand', String(nextBrand));
-                              } else {
-                                url.searchParams.delete('brand');
-                              }
-                              url.searchParams.delete('family');
-                              window.history.replaceState(null, '', url.pathname + (url.search ? url.search : ''));
-                            }
-                          }}
-                          className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-bold transition-all cursor-pointer ${
-                            isSelected
-                              ? 'bg-[var(--color-brand-green)] text-white shadow-sm'
-                              : 'text-foreground/80 hover:bg-black/5 dark:hover:bg-white/5'
-                          }`}
+                          onClick={() => handleSelectBrand(isSelected ? '' : b.id)}
+                          className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-bold transition-all cursor-pointer ${isSelected
+                            ? 'bg-[var(--color-brand-green)] text-white shadow-sm'
+                            : 'text-foreground/80 hover:bg-black/5 dark:hover:bg-white/5'
+                            }`}
                         >
                           <span className="truncate">{b.name}</span>
                           {isSelected && <Check size={13} strokeWidth={2.5} />}
@@ -1903,11 +2031,10 @@ function TractorsListingContent() {
                           setSelectedFuel(isSelected && fuel.value !== '' ? '' : fuel.value);
                           setPage(1);
                         }}
-                        className={`rounded-xl py-2.5 text-center text-xs font-black transition-all cursor-pointer ${
-                          isSelected
-                            ? 'bg-[var(--color-brand-green)] text-white shadow-sm'
-                            : 'border border-black/8 dark:border-white/10 bg-foreground/[0.02] text-foreground/80'
-                        }`}
+                        className={`rounded-xl py-2.5 text-center text-xs font-black transition-all cursor-pointer ${isSelected
+                          ? 'bg-[var(--color-brand-green)] text-white shadow-sm'
+                          : 'border border-black/8 dark:border-white/10 bg-foreground/[0.02] text-foreground/80'
+                          }`}
                       >
                         {fuel.label}
                       </button>
@@ -1970,13 +2097,13 @@ function TractorsListingContent() {
                   type="button"
                   onClick={() => {
                     setSortBy(opt.value as any);
+                    setPage(1);
                     setShowMobileSortModal(false);
                   }}
-                  className={`flex w-full items-center justify-between rounded-xl p-3 text-xs font-bold transition-all cursor-pointer ${
-                    sortBy === opt.value
-                      ? 'bg-[var(--color-brand-green)]/10 text-[var(--color-brand-green)] font-black'
-                      : 'text-foreground/80 hover:bg-foreground/5'
-                  }`}
+                  className={`flex w-full items-center justify-between rounded-xl p-3 text-xs font-bold transition-all cursor-pointer ${sortBy === opt.value
+                    ? 'bg-[var(--color-brand-green)]/10 text-[var(--color-brand-green)] font-black'
+                    : 'text-foreground/80 hover:bg-foreground/5'
+                    }`}
                 >
                   <span>{opt.label}</span>
                   {sortBy === opt.value && <Check size={14} className="text-[var(--color-brand-green)]" />}

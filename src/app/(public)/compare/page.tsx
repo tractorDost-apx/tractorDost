@@ -192,7 +192,7 @@ function CompareContent() {
                       <div className="flex items-center justify-between">
                         {/* Left Tractor */}
                         <div className="flex w-5/12 flex-col items-center text-center">
-                          <div className="bg-foreground/5 mb-2 flex h-14 w-14 items-center justify-center overflow-hidden rounded-full border border-transparent p-1.5 transition-colors group-hover:border-[var(--border-subtle)]">
+                          <div className="mb-2 flex h-14 w-14 items-center justify-center overflow-hidden rounded-full border border-[var(--border-subtle)] bg-white dark:bg-white p-1.5 transition-colors">
                             {comp.tractorLeft?.primaryMedia?.url ? (
                               <img
                                 src={comp.tractorLeft.primaryMedia.url}
@@ -221,7 +221,7 @@ function CompareContent() {
 
                         {/* Right Tractor */}
                         <div className="flex w-5/12 flex-col items-center text-center">
-                          <div className="bg-foreground/5 mb-2 flex h-14 w-14 items-center justify-center overflow-hidden rounded-full border border-transparent p-1.5 transition-colors group-hover:border-[var(--border-subtle)]">
+                          <div className="mb-2 flex h-14 w-14 items-center justify-center overflow-hidden rounded-full border border-[var(--border-subtle)] bg-white dark:bg-white p-1.5 transition-colors">
                             {comp.tractorRight?.primaryMedia?.url ? (
                               <img
                                 src={comp.tractorRight.primaryMedia.url}

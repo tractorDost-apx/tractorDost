@@ -466,7 +466,7 @@ export async function generateTractorBrochurePdf(tractor: Tractor): Promise<void
       label: 'TRANSMISSION',
       value:
         tractor.spec?.forwardGears || tractor.spec?.reverseGears
-          ? `${tractor.spec?.forwardGears || 0}F + ${tractor.spec?.reverseGears || 0}R`
+          ? `${tractor.spec?.forwardGears || 0} Forward + ${tractor.spec?.reverseGears || 0} Reverse`
           : formatEnum(tractor.driveType),
       sub: formatEnum(tractor.spec?.gearboxType) || 'Gearbox',
     },

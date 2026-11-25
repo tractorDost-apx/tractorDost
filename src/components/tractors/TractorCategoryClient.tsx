@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { tractorAPI, Tractor as TractorModel } from '@/lib/api/tractors';
 import { TractorLoader } from '@/components/ui/TractorLoader';
+import { sortTractorsByBrandSequence } from '@/lib/utils/brand-sort';
 
 interface TractorCategoryClientProps {
   title: string;
@@ -67,7 +68,7 @@ export function TractorCategoryClient({
           } else if (categoryTag === 'mini') {
             filtered = list.filter((t) => (t.hp || 0) <= 30);
           }
-          setTractors(filtered);
+          setTractors(sortTractorsByBrandSequence(filtered));
         }
       } catch (err) {
         console.error('Failed to load categorized tractors:', err);
@@ -157,7 +158,7 @@ export function TractorCategoryClient({
               className="group flex flex-col overflow-hidden rounded-3xl border border-border/50 bg-card/40 shadow-sm transition-all duration-300 hover:-translate-y-1.5 hover:border-[var(--color-brand-green)]/50 hover:shadow-xl"
             >
               {/* Image */}
-              <div className="relative aspect-[4/3] w-full overflow-hidden bg-black/30">
+              <div className="relative aspect-[4/3] w-full overflow-hidden bg-white dark:bg-white">
                 <img
                   src={
                     tractor.primaryMedia?.url ||

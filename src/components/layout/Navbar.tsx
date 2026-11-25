@@ -38,9 +38,11 @@ import { DashboardNavbar } from './DashboardNavbar';
 import { UserAvatar } from '@/components/ui/UserAvatar';
 import { brandAPI, Brand } from '@/lib/api/brands';
 import { tractorFamilyAPI, TractorFamily } from '@/lib/api/tractorFamilies';
+import { sortBrandsBySequence } from '@/lib/utils/brand-sort';
 import { equipmentBrandAPI, EquipmentBrand } from '@/lib/api/equipmentBrands';
 import { implementCategoryAPI, ImplementCategory } from '@/lib/api/implementCategories';
 import { implementAPI, Implement } from '@/lib/api/implements';
+import { NavbarSearchModal } from '@/components/search/NavbarSearchModal';
 
 export function Navbar() {
   const [scrolled, setScrolled] = useState(false);
@@ -48,6 +50,7 @@ export function Navbar() {
   const [expandedMobileMenu, setExpandedMobileMenu] = useState<string | null>(null);
   const [mobileBrands, setMobileBrands] = useState<Brand[]>([]);
   const [mobileEqBrands, setMobileEqBrands] = useState<EquipmentBrand[]>([]);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
   const { isAuthenticated, user, logout } = useAuth();
@@ -55,10 +58,11 @@ export function Navbar() {
   useEffect(() => {
     let isMounted = true;
     brandAPI
-      .getAllBrands({ isActive: 'true', limit: 20 })
+      .getAllBrands({ isActive: 'true', limit: 50, sortBy: 'sortOrder', sortOrder: 'asc' })
       .then((res) => {
         if (isMounted && res.success) {
-          setMobileBrands(res.data.data || []);
+          const list = (res.data.data || (res.data as any).brands || []) as Brand[];
+          setMobileBrands(sortBrandsBySequence(list));
         }
       })
       .catch(() => {});
@@ -106,7 +110,20 @@ export function Navbar() {
   useEffect(() => {
     setMobileMenuOpen(false);
     setExpandedMobileMenu(null);
+    setIsSearchOpen(false);
   }, [pathname]);
+
+  // Global keyboard shortcut to open search (Ctrl+K or Cmd+K)
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIsSearchOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   const isDashboardRoute = /^\/(dashboard|admin|dealer|agent)(\/|$)/.test(pathname || '');
 
@@ -221,7 +238,9 @@ export function Navbar() {
               type="button"
               suppressHydrationWarning
               aria-label="Search"
-              className="hidden h-9 w-9 items-center justify-center rounded-full text-zinc-700 transition-all duration-200 hover:scale-105 hover:bg-black/5 hover:text-black sm:flex dark:text-zinc-200 dark:hover:bg-white/10 dark:hover:text-white"
+              onClick={() => setIsSearchOpen(true)}
+              className="flex h-9 w-9 items-center justify-center rounded-full text-zinc-700 transition-all duration-200 hover:scale-105 hover:bg-black/5 hover:text-black dark:text-zinc-200 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
+              title="Search tractors (Ctrl + K)"
             >
               <Search size={18} strokeWidth={2.5} />
             </button>
@@ -425,16 +444,16 @@ export function Navbar() {
           <input
             type="text"
             placeholder="Search tractors, brands, tools..."
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                const target = e.target as HTMLInputElement;
-                if (target.value.trim()) {
-                  router.push(`/tractors?search=${encodeURIComponent(target.value.trim())}`);
-                  setMobileMenuOpen(false);
-                }
-              }
+            readOnly
+            onClick={() => {
+              setMobileMenuOpen(false);
+              setIsSearchOpen(true);
             }}
-            className="w-full rounded-xl border border-[var(--border-subtle)] bg-foreground/[0.04] py-2 pl-9 pr-3 text-xs font-medium placeholder:text-muted focus:border-[var(--color-brand-green)] focus:outline-none"
+            onFocus={() => {
+              setMobileMenuOpen(false);
+              setIsSearchOpen(true);
+            }}
+            className="w-full cursor-pointer rounded-xl border border-[var(--border-subtle)] bg-foreground/[0.04] py-2 pl-9 pr-3 text-xs font-medium placeholder:text-muted focus:border-[var(--color-brand-green)] focus:outline-none"
           />
         </div>
 
@@ -1053,6 +1072,12 @@ export function Navbar() {
           )}
         </div>
       </div>
+
+      <NavbarSearchModal
+        isOpen={isSearchOpen}
+        onClose={() => setIsSearchOpen(false)}
+        brands={mobileBrands}
+      />
     </>
   );
 }
@@ -1253,9 +1278,10 @@ function NavDropdownMenu({
     if (label === 'Tractors') {
       const fetchActiveBrands = async () => {
         try {
-          const res = await brandAPI.getAllBrands({ isActive: 'true', limit: 100 });
+          const res = await brandAPI.getAllBrands({ isActive: 'true', limit: 100, sortBy: 'sortOrder', sortOrder: 'asc' });
           if (res.success) {
-            setBrands(res.data.data);
+            const list = (res.data.data || (res.data as any).brands || []) as Brand[];
+            setBrands(sortBrandsBySequence(list));
           }
         } catch (err) {
           console.error('Failed to load active brands', err);

@@ -16,7 +16,7 @@ export default function CompareHeaderCard({ tractor, isWinner = false }: Compare
     >
       {isWinner && <div className="absolute inset-x-0 top-0 h-1 bg-[var(--color-brand-green)]" />}
 
-      <div className="bg-foreground/5 mb-4 flex aspect-square max-h-[160px] w-full items-center justify-center rounded-2xl border border-[var(--border-subtle)] p-4">
+      <div className="mb-4 flex aspect-square max-h-[160px] w-full items-center justify-center overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-white dark:bg-white p-4">
         {tractor.primaryMedia?.url ? (
           <img
             src={tractor.primaryMedia.url}

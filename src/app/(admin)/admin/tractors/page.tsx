@@ -34,6 +34,17 @@ import Pagination from '@/components/shared/Pagination';
 import TractorBulkImport from '@/components/admin/tractor-bulk-import/tractor-bulk-import';
 import { toast } from '@/components/ui/toast';
 
+const getCleanModelTitle = (brandName?: string | null, modelName?: string | null) => {
+  if (!modelName) return brandName || '';
+  if (!brandName) return modelName;
+  const b = brandName.trim();
+  const m = modelName.trim();
+  if (m.toLowerCase().startsWith(b.toLowerCase())) {
+    return m;
+  }
+  return `${b} ${m}`;
+};
+
 export default function TractorsPage() {
   const [tractors, setTractors] = useState<Tractor[]>([]);
   const [loading, setLoading] = useState(true);
@@ -904,7 +915,7 @@ export default function TractorsPage() {
                           </div>
                           <div>
                             <div className="text-foreground text-base font-black transition-colors group-hover:text-[var(--color-brand-green)]">
-                              {tractor.brand?.name} {tractor.modelName}
+                              {getCleanModelTitle(tractor.brand?.name, tractor.modelName)}
                             </div>
                             <div
                               className="text-muted/80 max-w-[150px] truncate text-xs font-bold sm:max-w-[200px]"
@@ -925,7 +936,11 @@ export default function TractorsPage() {
                               {tractor.fuelType}
                             </span>
                             <span className="text-muted text-[10px] font-black tracking-wider uppercase">
-                              {tractor.driveType?.replace('_', ' ')}
+                              {tractor.driveType === 'FOUR_WD'
+                                ? '4WD'
+                                : tractor.driveType === 'TWO_WD'
+                                  ? '2WD'
+                                  : String(tractor.driveType || '').replace('_', ' ')}
                             </span>
                           </div>
                         </div>
@@ -1061,7 +1076,7 @@ export default function TractorsPage() {
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="text-foreground text-xl font-black tracking-tight truncate">
-                      {selectedTractor.brand?.name} {selectedTractor.modelName}
+                      {getCleanModelTitle(selectedTractor.brand?.name, selectedTractor.modelName)}
                     </h2>
                     <span
                       className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase ${getStatusColor(

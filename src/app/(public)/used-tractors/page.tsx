@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { usedTractorListingAPI } from '@/lib/api/used-listings';
 import { brandAPI, Brand } from '@/lib/api/brands';
+import { sortBrandsBySequence } from '@/lib/utils/brand-sort';
 import { PublicUsedTractorCard } from '@/components/used-tractors/PublicUsedTractorCard';
 import { PublicUsedEnquiryModal } from '@/components/used-tractors/PublicUsedEnquiryModal';
 import { PublicUsedQuickViewModal } from '@/components/used-tractors/PublicUsedQuickViewModal';
@@ -103,14 +104,14 @@ function UsedTractorsListingContent() {
   // Fetch Brands list
   useEffect(() => {
     brandAPI
-      .getAllBrands({ limit: 100 })
+      .getAllBrands({ limit: 100, sortBy: 'sortOrder', sortOrder: 'asc' })
       .then((res) => {
         if (res.success) {
           const list =
             (res.data as any)?.brands ||
             (res.data as any)?.data ||
             (Array.isArray(res.data) ? res.data : []);
-          setBrands(list.filter((b: any) => b.isActive));
+          setBrands(sortBrandsBySequence(list.filter((b: any) => b.isActive)));
         }
       })
       .catch(() => setBrands([]));

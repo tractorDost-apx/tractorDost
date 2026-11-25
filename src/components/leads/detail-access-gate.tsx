@@ -220,7 +220,7 @@ export function DetailAccessGate({
           (Prevents huge stacked card pushing the form off-screen)
           ======================================================== */}
       <div className="flex items-center gap-3.5 border-b border-black/5 dark:border-white/10 bg-stone-50/80 dark:bg-white/[0.03] p-4 pr-12 lg:hidden">
-        <div className="flex h-16 w-20 shrink-0 items-center justify-center rounded-xl bg-white p-1 shadow-sm border border-black/5 dark:bg-black/40 dark:border-white/10">
+        <div className="flex h-16 w-20 shrink-0 items-center justify-center rounded-xl bg-white dark:bg-white p-1 shadow-sm border border-black/5 dark:border-white/10">
           {summary.imageUrl ? (
             <img src={summary.imageUrl} alt={summary.title} className="h-full w-full object-contain" loading="lazy" />
           ) : (
@@ -261,9 +261,9 @@ export function DetailAccessGate({
 
         <div className="flex flex-col gap-4">
           {/* Product Image sitting naturally without double borders */}
-          <div className="flex h-44 items-center justify-center p-2">
+          <div className="flex h-44 items-center justify-center rounded-2xl border border-black/5 bg-white dark:bg-white p-3">
             {summary.imageUrl ? (
-              <img src={summary.imageUrl} alt={summary.title} className="h-full w-full object-contain drop-shadow-md" loading="lazy" />
+              <img src={summary.imageUrl} alt={summary.title} className="h-full w-full object-contain" loading="lazy" />
             ) : (
               <div className="flex flex-col items-center gap-2 text-[var(--color-brand-green)]">
                 <Lock size={32} />

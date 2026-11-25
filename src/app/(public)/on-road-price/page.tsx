@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { brandAPI, Brand } from '@/lib/api/brands';
 import { tractorAPI, Tractor, TractorPriceByState } from '@/lib/api/tractors';
+import { sortBrandsBySequence } from '@/lib/utils/brand-sort';
 import {
   ChevronRight,
   ArrowLeft,
@@ -36,11 +37,11 @@ export default function OnRoadPricePage() {
   useEffect(() => {
     const fetchBrands = async () => {
       try {
-        const res = await brandAPI.getAllBrands({ limit: 50 });
+        const res = await brandAPI.getAllBrands({ limit: 100, sortBy: 'sortOrder', sortOrder: 'asc' });
         if (res.success) {
           const payload = res.data as any;
-          const list = payload.data || payload.brands || [];
-          setBrands(list.filter((b: any) => b.isActive));
+          const list = (payload.data || payload.brands || []) as Brand[];
+          setBrands(sortBrandsBySequence(list.filter((b: any) => b.isActive)));
         }
       } catch (err) {
         console.error('Error fetching brands', err);
@@ -214,12 +215,12 @@ export default function OnRoadPricePage() {
                       onClick={() => handleTractorSelect(t)}
                       className="bg-background/50 group flex items-center gap-4 rounded-[1.5rem] border border-[var(--border-subtle)] p-4 text-left transition-all duration-300 hover:border-[var(--color-brand-green)] hover:bg-[var(--color-brand-green)]/5 hover:shadow-[var(--card-shadow)]"
                     >
-                      <div className="bg-foreground/5 flex h-16 w-16 shrink-0 items-center justify-center rounded-[1rem] border border-[var(--border-subtle)] p-2">
+                      <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-[1rem] border border-[var(--border-subtle)] bg-white dark:bg-white p-2">
                         {t.media && t.media.length > 0 ? (
                           <img
                             src={t.media.find((m) => m.isPrimary)?.url || t.media[0].url}
                             alt={t.modelName}
-                            className="h-full w-full object-contain mix-blend-multiply transition-transform duration-500 group-hover:scale-110 dark:mix-blend-normal"
+                            className="h-full w-full object-contain transition-transform duration-500 group-hover:scale-110"
                           />
                         ) : (
                           <TractorIcon size={24} className="text-muted" />

@@ -58,6 +58,34 @@ export const tractorFamilyAPI = {
   },
 
   /**
+   * Fetch a single tractor family by ID or slug
+   */
+  getFamilyById: async (id: number | string) => {
+    const response = await apiClient.get<{ success: boolean; data: TractorFamily }>(
+      `/tractor-families/${id}`
+    );
+    return response.data;
+  },
+
+  /**
+   * Fetch all tractor families across all brands
+   */
+  getAllFamilies: async (params?: {
+    page?: number;
+    limit?: number;
+    search?: string;
+    brandId?: number;
+    isActive?: string;
+    sortBy?: string;
+    sortOrder?: string;
+  }) => {
+    const response = await apiClient.get<PaginatedFamilyResponse>('/tractor-families', {
+      params,
+    });
+    return response.data;
+  },
+
+  /**
    * Create a new tractor family
    * Uses FormData because it handles file uploads (logo)
    */

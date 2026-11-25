@@ -297,6 +297,8 @@ export interface GetTractorsParams {
   hpMax?: number;
   priceMin?: number;
   priceMax?: number;
+  sortBy?: string;
+  sortOrder?: string;
   isActive?: boolean | string;
 }
 

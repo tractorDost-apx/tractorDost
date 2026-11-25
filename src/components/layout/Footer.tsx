@@ -39,7 +39,7 @@ export function Footer() {
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer className="relative z-10 mt-12 overflow-hidden border-t border-[var(--border-subtle)] bg-background/90 pt-12 pb-8 backdrop-blur-md">
+    <footer className="relative z-10 mt-6 overflow-hidden border-t border-[var(--border-subtle)] bg-background/90 pt-8 pb-8 backdrop-blur-md">
       {/* Subtle ambient lighting */}
       <div className="pointer-events-none absolute -top-40 left-1/4 -z-10 h-72 w-72 rounded-full bg-[var(--color-brand-green)]/5 blur-[120px]" />
       <div className="pointer-events-none absolute -top-40 right-1/4 -z-10 h-72 w-72 rounded-full bg-[var(--color-brand-orange)]/5 blur-[120px]" />

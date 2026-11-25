@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { showroomAPI, Showroom } from '@/lib/api/showrooms';
 import { brandAPI, Brand } from '@/lib/api/brands';
+import { sortBrandsBySequence } from '@/lib/utils/brand-sort';
 import { leadAPI } from '@/lib/api/leads';
 import { INDIAN_STATES } from '@/lib/constants/states-districts';
 import {
@@ -55,10 +56,10 @@ export default function ShowroomsPage() {
   const [showMobileFilters, setShowMobileFilters] = useState(false);
 
   useEffect(() => {
-    brandAPI.getAllBrands({ limit: 50 }).then((res) => {
+    brandAPI.getAllBrands({ limit: 100, sortBy: 'sortOrder', sortOrder: 'asc' }).then((res) => {
       if (res.success) {
         const list = (res.data as any).data || (res.data as any).brands || [];
-        setBrands(list.filter((b: any) => b.isActive));
+        setBrands(sortBrandsBySequence(list.filter((b: any) => b.isActive)));
       }
     });
   }, []);

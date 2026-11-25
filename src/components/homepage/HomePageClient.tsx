@@ -83,13 +83,13 @@ function arrangeTractorsByTopBrandSequence(
       brand: (t.brand?.name
         ? t.brand
         : matchedBrand
-        ? {
+          ? {
             id: matchedBrand.id,
             name: matchedBrand.name,
             slug: matchedBrand.slug,
             logoUrl: matchedBrand.logoUrl,
           }
-        : t.brand) as any,
+          : t.brand) as any,
       brandId: t.brandId || matchedBrand?.id || t.brand?.id || 0,
     };
 
@@ -485,11 +485,10 @@ export default function HomePageClient({ children, banners }: HomePageClientProp
                   onClick={() => scrollBrands('left')}
                   disabled={!canScrollLeft}
                   aria-label="Previous Brands"
-                  className={`flex h-9 w-9 items-center justify-center rounded-full border transition-all duration-200 ${
-                    canScrollLeft
-                      ? 'border-black/10 dark:border-white/10 bg-white dark:bg-card text-foreground hover:bg-[var(--color-brand-green)] hover:text-white hover:border-[var(--color-brand-green)] shadow-xs hover:shadow-md active:scale-95'
-                      : 'border-black/5 dark:border-white/5 bg-foreground/5 text-muted opacity-30 cursor-not-allowed'
-                  }`}
+                  className={`flex h-9 w-9 items-center justify-center rounded-full border transition-all duration-200 ${canScrollLeft
+                    ? 'border-black/10 dark:border-white/10 bg-white dark:bg-card text-foreground hover:bg-[var(--color-brand-green)] hover:text-white hover:border-[var(--color-brand-green)] shadow-xs hover:shadow-md active:scale-95'
+                    : 'border-black/5 dark:border-white/5 bg-foreground/5 text-muted opacity-30 cursor-not-allowed'
+                    }`}
                 >
                   <ChevronLeft size={18} />
                 </button>
@@ -498,11 +497,10 @@ export default function HomePageClient({ children, banners }: HomePageClientProp
                   onClick={() => scrollBrands('right')}
                   disabled={!canScrollRight}
                   aria-label="Next Brands"
-                  className={`flex h-9 w-9 items-center justify-center rounded-full border transition-all duration-200 ${
-                    canScrollRight
-                      ? 'border-black/10 dark:border-white/10 bg-white dark:bg-card text-foreground hover:bg-[var(--color-brand-green)] hover:text-white hover:border-[var(--color-brand-green)] shadow-xs hover:shadow-md active:scale-95'
-                      : 'border-black/5 dark:border-white/5 bg-foreground/5 text-muted opacity-30 cursor-not-allowed'
-                  }`}
+                  className={`flex h-9 w-9 items-center justify-center rounded-full border transition-all duration-200 ${canScrollRight
+                    ? 'border-black/10 dark:border-white/10 bg-white dark:bg-card text-foreground hover:bg-[var(--color-brand-green)] hover:text-white hover:border-[var(--color-brand-green)] shadow-xs hover:shadow-md active:scale-95'
+                    : 'border-black/5 dark:border-white/5 bg-foreground/5 text-muted opacity-30 cursor-not-allowed'
+                    }`}
                 >
                   <ChevronRight size={18} />
                 </button>
@@ -658,11 +656,10 @@ export default function HomePageClient({ children, banners }: HomePageClientProp
                     onClick={() => scrollBlogs('left')}
                     disabled={!canScrollBlogsLeft}
                     aria-label="Previous Blogs"
-                    className={`flex h-8 w-8 items-center justify-center rounded-full border transition-all duration-200 ${
-                      canScrollBlogsLeft
-                        ? 'border-black/10 dark:border-white/10 bg-white dark:bg-card text-foreground hover:bg-[var(--color-brand-green)] hover:text-white hover:border-[var(--color-brand-green)] shadow-xs hover:shadow-md active:scale-95'
-                        : 'border-black/5 dark:border-white/5 bg-foreground/5 text-muted opacity-30 cursor-not-allowed'
-                    }`}
+                    className={`flex h-8 w-8 items-center justify-center rounded-full border transition-all duration-200 ${canScrollBlogsLeft
+                      ? 'border-black/10 dark:border-white/10 bg-white dark:bg-card text-foreground hover:bg-[var(--color-brand-green)] hover:text-white hover:border-[var(--color-brand-green)] shadow-xs hover:shadow-md active:scale-95'
+                      : 'border-black/5 dark:border-white/5 bg-foreground/5 text-muted opacity-30 cursor-not-allowed'
+                      }`}
                   >
                     <ChevronLeft size={16} />
                   </button>
@@ -672,11 +669,10 @@ export default function HomePageClient({ children, banners }: HomePageClientProp
                     onClick={() => scrollBlogs('right')}
                     disabled={!canScrollBlogsRight}
                     aria-label="Next Blogs"
-                    className={`flex h-8 w-8 items-center justify-center rounded-full border transition-all duration-200 ${
-                      canScrollBlogsRight
-                        ? 'border-black/10 dark:border-white/10 bg-white dark:bg-card text-foreground hover:bg-[var(--color-brand-green)] hover:text-white hover:border-[var(--color-brand-green)] shadow-xs hover:shadow-md active:scale-95'
-                        : 'border-black/5 dark:border-white/5 bg-foreground/5 text-muted opacity-30 cursor-not-allowed'
-                    }`}
+                    className={`flex h-8 w-8 items-center justify-center rounded-full border transition-all duration-200 ${canScrollBlogsRight
+                      ? 'border-black/10 dark:border-white/10 bg-white dark:bg-card text-foreground hover:bg-[var(--color-brand-green)] hover:text-white hover:border-[var(--color-brand-green)] shadow-xs hover:shadow-md active:scale-95'
+                      : 'border-black/5 dark:border-white/5 bg-foreground/5 text-muted opacity-30 cursor-not-allowed'
+                      }`}
                   >
                     <ChevronRight size={16} />
                   </button>
@@ -693,10 +689,10 @@ export default function HomePageClient({ children, banners }: HomePageClientProp
                 const postHref = post.postType === 'NEWS' ? `/news/${post.slug}` : `/blogs/${post.slug}`;
                 const formattedDate = post.publishedAt
                   ? new Date(post.publishedAt).toLocaleDateString('en-IN', {
-                      day: 'numeric',
-                      month: 'short',
-                      year: 'numeric',
-                    })
+                    day: 'numeric',
+                    month: 'short',
+                    year: 'numeric',
+                  })
                   : 'Recent';
 
                 return (
@@ -714,11 +710,10 @@ export default function HomePageClient({ children, banners }: HomePageClientProp
                     <div className="group/img relative mb-3 h-40 sm:h-44 w-full overflow-hidden rounded-xl bg-foreground/5">
                       <div className="absolute top-2.5 left-2.5 z-10 flex items-center gap-1.5">
                         <span
-                          className={`rounded-full px-2.5 py-0.5 text-[9px] font-bold text-white uppercase tracking-wider backdrop-blur-md ${
-                            post.postType === 'NEWS'
-                              ? 'bg-[var(--color-brand-orange)]/90'
-                              : 'bg-[var(--color-brand-green)]/90'
-                          }`}
+                          className={`rounded-full px-2.5 py-0.5 text-[9px] font-bold text-white uppercase tracking-wider backdrop-blur-md ${post.postType === 'NEWS'
+                            ? 'bg-[var(--color-brand-orange)]/90'
+                            : 'bg-[var(--color-brand-green)]/90'
+                            }`}
                         >
                           {post.postType}
                         </span>
@@ -821,7 +816,7 @@ export default function HomePageClient({ children, banners }: HomePageClientProp
                   >
                     <div className="flex items-center justify-between">
                       <div className="flex w-5/12 flex-col items-center text-center">
-                        <div className="bg-foreground/5 mb-2 flex h-16 w-16 items-center justify-center overflow-hidden rounded-xl p-2 transition-colors">
+                        <div className="mb-2 flex h-16 w-16 items-center justify-center overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-white dark:bg-white p-2 transition-colors">
                           {comp.tractorLeft?.primaryMedia?.url ? (
                             <img
                               src={comp.tractorLeft.primaryMedia.url}
@@ -848,7 +843,7 @@ export default function HomePageClient({ children, banners }: HomePageClientProp
                       </div>
 
                       <div className="flex w-5/12 flex-col items-center text-center">
-                        <div className="bg-foreground/5 mb-2 flex h-16 w-16 items-center justify-center overflow-hidden rounded-xl p-2 transition-colors">
+                        <div className="mb-2 flex h-16 w-16 items-center justify-center overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-white dark:bg-white p-2 transition-colors">
                           {comp.tractorRight?.primaryMedia?.url ? (
                             <img
                               src={comp.tractorRight.primaryMedia.url}
@@ -961,18 +956,16 @@ function TractorCarouselSection({
         <div>
           <div className="mb-1.5 sm:mb-2 flex items-center gap-2.5 sm:gap-3">
             <div
-              className={`h-1.5 sm:h-2 w-6 sm:w-8 rounded-full ${
-                badgeColor === 'green'
-                  ? 'bg-[var(--color-brand-green)]'
-                  : 'bg-[var(--color-brand-orange)]'
-              }`}
+              className={`h-1.5 sm:h-2 w-6 sm:w-8 rounded-full ${badgeColor === 'green'
+                ? 'bg-[var(--color-brand-green)]'
+                : 'bg-[var(--color-brand-orange)]'
+                }`}
             />
             <p
-              className={`text-[11px] sm:text-xs font-black tracking-widest uppercase ${
-                badgeColor === 'green'
-                  ? 'text-[var(--color-brand-green)]'
-                  : 'text-[var(--color-brand-orange)]'
-              }`}
+              className={`text-[11px] sm:text-xs font-black tracking-widest uppercase ${badgeColor === 'green'
+                ? 'text-[var(--color-brand-green)]'
+                : 'text-[var(--color-brand-orange)]'
+                }`}
             >
               {badgeLabel}
             </p>
@@ -998,11 +991,10 @@ function TractorCarouselSection({
               onClick={() => handleScroll('left')}
               disabled={!canScrollLeft}
               aria-label={`Previous ${title}`}
-              className={`flex h-8 w-8 items-center justify-center rounded-full border transition-all duration-200 ${
-                canScrollLeft
-                  ? 'border-black/10 dark:border-white/10 bg-white dark:bg-card text-foreground hover:bg-[var(--color-brand-green)] hover:text-white hover:border-[var(--color-brand-green)] shadow-xs hover:shadow-md active:scale-95'
-                  : 'border-black/5 dark:border-white/5 bg-foreground/5 text-muted opacity-30 cursor-not-allowed'
-              }`}
+              className={`flex h-8 w-8 items-center justify-center rounded-full border transition-all duration-200 ${canScrollLeft
+                ? 'border-black/10 dark:border-white/10 bg-white dark:bg-card text-foreground hover:bg-[var(--color-brand-green)] hover:text-white hover:border-[var(--color-brand-green)] shadow-xs hover:shadow-md active:scale-95'
+                : 'border-black/5 dark:border-white/5 bg-foreground/5 text-muted opacity-30 cursor-not-allowed'
+                }`}
             >
               <ChevronLeft size={16} />
             </button>
@@ -1012,11 +1004,10 @@ function TractorCarouselSection({
               onClick={() => handleScroll('right')}
               disabled={!canScrollRight}
               aria-label={`Next ${title}`}
-              className={`flex h-8 w-8 items-center justify-center rounded-full border transition-all duration-200 ${
-                canScrollRight
-                  ? 'border-black/10 dark:border-white/10 bg-white dark:bg-card text-foreground hover:bg-[var(--color-brand-green)] hover:text-white hover:border-[var(--color-brand-green)] shadow-xs hover:shadow-md active:scale-95'
-                  : 'border-black/5 dark:border-white/5 bg-foreground/5 text-muted opacity-30 cursor-not-allowed'
-              }`}
+              className={`flex h-8 w-8 items-center justify-center rounded-full border transition-all duration-200 ${canScrollRight
+                ? 'border-black/10 dark:border-white/10 bg-white dark:bg-card text-foreground hover:bg-[var(--color-brand-green)] hover:text-white hover:border-[var(--color-brand-green)] shadow-xs hover:shadow-md active:scale-95'
+                : 'border-black/5 dark:border-white/5 bg-foreground/5 text-muted opacity-30 cursor-not-allowed'
+                }`}
             >
               <ChevronRight size={16} />
             </button>
@@ -1031,99 +1022,99 @@ function TractorCarouselSection({
       >
         {loading
           ? Array.from({ length: 4 }).map((_, i) => (
-              <div
-                key={i}
-                className="bg-foreground/5 h-[320px] w-[calc(100%-0.5rem)] sm:w-[calc((100%-1rem)/2)] md:w-[calc((100%-2*1rem)/3)] lg:w-[calc((100%-3*1rem)/4)] shrink-0 snap-start animate-pulse rounded-[1.5rem]"
-              />
-            ))
+            <div
+              key={i}
+              className="bg-foreground/5 h-[320px] w-[calc(100%-0.5rem)] sm:w-[calc((100%-1rem)/2)] md:w-[calc((100%-2*1rem)/3)] lg:w-[calc((100%-3*1rem)/4)] shrink-0 snap-start animate-pulse rounded-[1.5rem]"
+            />
+          ))
           : tractors.map((tractor) => {
-              const primaryImage =
-                tractor.media && tractor.media.length > 0
-                  ? tractor.media.find((m: any) => m.isPrimary)?.url || tractor.media[0].url
-                  : null;
+            const primaryImage =
+              tractor.media && tractor.media.length > 0
+                ? tractor.media.find((m: any) => m.isPrimary)?.url || tractor.media[0].url
+                : null;
 
-              const badge =
-                cardBadge ||
-                (tractor.launchStatus === 'UPCOMING'
-                  ? 'Upcoming'
-                  : tractor.launchStatus === 'POPULAR'
+            const badge =
+              cardBadge ||
+              (tractor.launchStatus === 'UPCOMING'
+                ? 'Upcoming'
+                : tractor.launchStatus === 'POPULAR'
                   ? 'Popular'
                   : 'Premium');
 
-              return (
-                <Link
-                  key={tractor.id}
-                  href={`/tractors/${tractor.id}`}
-                  scroll={true}
-                  onClick={() => {
-                    if (typeof window !== 'undefined') {
-                      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-                    }
-                  }}
-                  className="group bg-white dark:bg-card/90 relative flex shrink-0 w-[calc(100%-0.5rem)] sm:w-[calc((100%-1rem)/2)] md:w-[calc((100%-2*1rem)/3)] lg:w-[calc((100%-3*1rem)/4)] snap-start cursor-pointer flex-col overflow-hidden rounded-[1.5rem] border border-[var(--border-subtle)] p-3 sm:p-3.5 transition-all duration-300 ease-out hover:-translate-y-1 hover:border-[var(--color-brand-green)]/40 hover:shadow-lg"
-                >
-                  <div className="group/img relative mb-3 h-36 sm:h-40 w-full overflow-hidden rounded-xl bg-foreground/5">
-                    <div className="bg-background/85 text-foreground absolute top-2.5 right-2.5 z-10 rounded-full border border-[var(--border-subtle)] px-2.5 py-0.5 text-[9px] font-bold tracking-wider uppercase shadow-xs backdrop-blur-md">
-                      {badge}
-                    </div>
+            return (
+              <Link
+                key={tractor.id}
+                href={`/tractors/${tractor.id}`}
+                scroll={true}
+                onClick={() => {
+                  if (typeof window !== 'undefined') {
+                    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+                  }
+                }}
+                className="group bg-white dark:bg-card/90 relative flex shrink-0 w-[calc(100%-0.5rem)] sm:w-[calc((100%-1rem)/2)] md:w-[calc((100%-2*1rem)/3)] lg:w-[calc((100%-3*1rem)/4)] snap-start cursor-pointer flex-col overflow-hidden rounded-[1.5rem] border border-[var(--border-subtle)] p-3 sm:p-3.5 transition-all duration-300 ease-out hover:-translate-y-1 hover:border-[var(--color-brand-green)]/40 hover:shadow-lg"
+              >
+                <div className="group/img relative mb-3 h-36 sm:h-40 w-full overflow-hidden rounded-xl bg-white dark:bg-white">
+                  <div className="bg-background/85 text-foreground absolute top-2.5 right-2.5 z-10 rounded-full border border-[var(--border-subtle)] px-2.5 py-0.5 text-[9px] font-bold tracking-wider uppercase shadow-xs backdrop-blur-md">
+                    {badge}
+                  </div>
 
-                    {primaryImage ? (
-                      <img
-                        src={primaryImage}
-                        alt={tractor.modelName}
-                        loading="lazy"
-                        decoding="async"
-                        className="h-full w-full object-contain p-2 transition-transform duration-500 group-hover/img:scale-105"
+                  {primaryImage ? (
+                    <img
+                      src={primaryImage}
+                      alt={tractor.modelName}
+                      loading="lazy"
+                      decoding="async"
+                      className="h-full w-full object-contain p-2 transition-transform duration-500 group-hover/img:scale-105"
+                    />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center">
+                      <Tractor
+                        className="text-foreground/20 h-14 w-14 transition-all duration-500 group-hover/img:scale-105"
+                        strokeWidth={1}
                       />
-                    ) : (
-                      <div className="flex h-full w-full items-center justify-center">
-                        <Tractor
-                          className="text-foreground/20 h-14 w-14 transition-all duration-500 group-hover/img:scale-105"
-                          strokeWidth={1}
-                        />
-                      </div>
-                    )}
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex flex-col gap-2 px-1">
+                  <div>
+                    <p className="text-muted text-[10px] font-semibold tracking-wider uppercase line-clamp-1">
+                      {tractor.brand?.name || 'Tractor'}
+                    </p>
+                    <h3 className="text-foreground mt-0.5 truncate text-base sm:text-lg font-bold tracking-tight">
+                      {tractor.modelName}
+                    </h3>
                   </div>
 
-                  <div className="flex flex-col gap-2 px-1">
+                  <div className="mt-0.5 flex flex-wrap gap-1.5 text-[10px] sm:text-[11px] font-medium">
+                    <span className="bg-foreground/5 text-foreground/80 rounded-md px-2 py-0.5">
+                      {tractor.hp || '--'} HP
+                    </span>
+                    <span className="bg-foreground/5 text-foreground/80 rounded-md px-2 py-0.5">
+                      {tractor.driveType === 'FOUR_WD' ? '4WD' : '2WD'}
+                    </span>
+                    <span className="flex items-center gap-1 rounded-md border border-[var(--color-brand-orange)]/15 bg-[var(--color-brand-orange)]/5 px-2 py-0.5 text-[var(--color-brand-orange)]">
+                      <Star size={10} fill="currentColor" /> 4.8
+                    </span>
+                  </div>
+
+                  <div className="mt-2.5 flex items-end justify-between border-t border-[var(--border-subtle)] pt-2.5">
                     <div>
-                      <p className="text-muted text-[10px] font-semibold tracking-wider uppercase line-clamp-1">
-                        {tractor.brand?.name || 'Tractor'}
+                      <p className="text-muted mb-0.5 text-[9px] font-medium tracking-wider uppercase">
+                        Starting Price
                       </p>
-                      <h3 className="text-foreground mt-0.5 truncate text-base sm:text-lg font-bold tracking-tight">
-                        {tractor.modelName}
-                      </h3>
+                      <p className="text-foreground text-base sm:text-lg font-black tracking-tight">
+                        {formatTractorPrice(tractor.exShowroomPriceMin)}
+                      </p>
                     </div>
-
-                    <div className="mt-0.5 flex flex-wrap gap-1.5 text-[10px] sm:text-[11px] font-medium">
-                      <span className="bg-foreground/5 text-foreground/80 rounded-md px-2 py-0.5">
-                        {tractor.hp || '--'} HP
-                      </span>
-                      <span className="bg-foreground/5 text-foreground/80 rounded-md px-2 py-0.5">
-                        {tractor.driveType === 'FOUR_WD' ? '4WD' : '2WD'}
-                      </span>
-                      <span className="flex items-center gap-1 rounded-md border border-[var(--color-brand-orange)]/15 bg-[var(--color-brand-orange)]/5 px-2 py-0.5 text-[var(--color-brand-orange)]">
-                        <Star size={10} fill="currentColor" /> 4.8
-                      </span>
-                    </div>
-
-                    <div className="mt-2.5 flex items-end justify-between border-t border-[var(--border-subtle)] pt-2.5">
-                      <div>
-                        <p className="text-muted mb-0.5 text-[9px] font-medium tracking-wider uppercase">
-                          Starting Price
-                        </p>
-                        <p className="text-foreground text-base sm:text-lg font-black tracking-tight">
-                          {formatTractorPrice(tractor.exShowroomPriceMin)}
-                        </p>
-                      </div>
-                      <div className="group-hover:bg-[var(--color-brand-green)] group-hover:text-white group-hover:border-[var(--color-brand-green)] flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border-subtle)] text-foreground/70 transition-all duration-300">
-                        <ChevronRight size={15} strokeWidth={2.5} />
-                      </div>
+                    <div className="group-hover:bg-[var(--color-brand-green)] group-hover:text-white group-hover:border-[var(--color-brand-green)] flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border-subtle)] text-foreground/70 transition-all duration-300">
+                      <ChevronRight size={15} strokeWidth={2.5} />
                     </div>
                   </div>
-                </Link>
-              );
-            })}
+                </div>
+              </Link>
+            );
+          })}
         {/* End spacer for mobile scroll so the last item has right padding */}
         <div className="shrink-0 w-3.5 sm:hidden pointer-events-none" aria-hidden="true" />
       </div>
@@ -1204,11 +1195,10 @@ function FarmEquipmentCarousel({ implementsList, loading }: FarmEquipmentCarouse
               onClick={() => handleScroll('left')}
               disabled={!canScrollLeft}
               aria-label="Previous Farm Equipment"
-              className={`flex h-8 w-8 items-center justify-center rounded-full border transition-all duration-200 ${
-                canScrollLeft
-                  ? 'border-black/10 dark:border-white/10 bg-white dark:bg-card text-foreground hover:bg-[var(--color-brand-green)] hover:text-white hover:border-[var(--color-brand-green)] shadow-xs hover:shadow-md active:scale-95'
-                  : 'border-black/5 dark:border-white/5 bg-foreground/5 text-muted opacity-30 cursor-not-allowed'
-              }`}
+              className={`flex h-8 w-8 items-center justify-center rounded-full border transition-all duration-200 ${canScrollLeft
+                ? 'border-black/10 dark:border-white/10 bg-white dark:bg-card text-foreground hover:bg-[var(--color-brand-green)] hover:text-white hover:border-[var(--color-brand-green)] shadow-xs hover:shadow-md active:scale-95'
+                : 'border-black/5 dark:border-white/5 bg-foreground/5 text-muted opacity-30 cursor-not-allowed'
+                }`}
             >
               <ChevronLeft size={16} />
             </button>
@@ -1218,11 +1208,10 @@ function FarmEquipmentCarousel({ implementsList, loading }: FarmEquipmentCarouse
               onClick={() => handleScroll('right')}
               disabled={!canScrollRight}
               aria-label="Next Farm Equipment"
-              className={`flex h-8 w-8 items-center justify-center rounded-full border transition-all duration-200 ${
-                canScrollRight
-                  ? 'border-black/10 dark:border-white/10 bg-white dark:bg-card text-foreground hover:bg-[var(--color-brand-green)] hover:text-white hover:border-[var(--color-brand-green)] shadow-xs hover:shadow-md active:scale-95'
-                  : 'border-black/5 dark:border-white/5 bg-foreground/5 text-muted opacity-30 cursor-not-allowed'
-              }`}
+              className={`flex h-8 w-8 items-center justify-center rounded-full border transition-all duration-200 ${canScrollRight
+                ? 'border-black/10 dark:border-white/10 bg-white dark:bg-card text-foreground hover:bg-[var(--color-brand-green)] hover:text-white hover:border-[var(--color-brand-green)] shadow-xs hover:shadow-md active:scale-95'
+                : 'border-black/5 dark:border-white/5 bg-foreground/5 text-muted opacity-30 cursor-not-allowed'
+                }`}
             >
               <ChevronRight size={16} />
             </button>
@@ -1237,87 +1226,87 @@ function FarmEquipmentCarousel({ implementsList, loading }: FarmEquipmentCarouse
       >
         {loading
           ? Array.from({ length: 4 }).map((_, i) => (
-              <div
-                key={i}
-                className="bg-foreground/5 h-[320px] w-[calc(100%-0.5rem)] sm:w-[calc((100%-1rem)/2)] md:w-[calc((100%-2*1rem)/3)] lg:w-[calc((100%-3*1rem)/4)] shrink-0 snap-start animate-pulse rounded-[1.5rem]"
-              />
-            ))
+            <div
+              key={i}
+              className="bg-foreground/5 h-[320px] w-[calc(100%-0.5rem)] sm:w-[calc((100%-1rem)/2)] md:w-[calc((100%-2*1rem)/3)] lg:w-[calc((100%-3*1rem)/4)] shrink-0 snap-start animate-pulse rounded-[1.5rem]"
+            />
+          ))
           : implementsList.map((item) => {
-              const primaryImage = item.videoThumbnailUrl || item.brand?.logoUrl || null;
-              return (
-                <Link
-                  key={item.id}
-                  href={`/implements/${item.slug || item.id}`}
-                  className="group bg-white dark:bg-card/90 relative flex shrink-0 w-[calc(100%-0.5rem)] sm:w-[calc((100%-1rem)/2)] md:w-[calc((100%-2*1rem)/3)] lg:w-[calc((100%-3*1rem)/4)] snap-start cursor-pointer flex-col overflow-hidden rounded-[1.5rem] border border-[var(--border-subtle)] p-3 sm:p-3.5 transition-all duration-300 ease-out hover:-translate-y-1 hover:border-[var(--color-brand-green)]/40 hover:shadow-lg"
-                >
-                  <div className="group/img relative mb-3 h-36 sm:h-40 w-full overflow-hidden rounded-xl bg-foreground/5">
-                    <div className="bg-background/85 text-foreground absolute top-2.5 right-2.5 z-10 rounded-full border border-[var(--border-subtle)] px-2.5 py-0.5 text-[9px] font-bold tracking-wider uppercase shadow-xs backdrop-blur-md">
-                      {item.category?.name || 'EQUIPMENT'}
-                    </div>
+            const primaryImage = item.videoThumbnailUrl || item.brand?.logoUrl || null;
+            return (
+              <Link
+                key={item.id}
+                href={`/implements/${item.slug || item.id}`}
+                className="group bg-white dark:bg-card/90 relative flex shrink-0 w-[calc(100%-0.5rem)] sm:w-[calc((100%-1rem)/2)] md:w-[calc((100%-2*1rem)/3)] lg:w-[calc((100%-3*1rem)/4)] snap-start cursor-pointer flex-col overflow-hidden rounded-[1.5rem] border border-[var(--border-subtle)] p-3 sm:p-3.5 transition-all duration-300 ease-out hover:-translate-y-1 hover:border-[var(--color-brand-green)]/40 hover:shadow-lg"
+              >
+                <div className="group/img relative mb-3 h-36 sm:h-40 w-full overflow-hidden rounded-xl bg-white dark:bg-white">
+                  <div className="bg-background/85 text-foreground absolute top-2.5 right-2.5 z-10 rounded-full border border-[var(--border-subtle)] px-2.5 py-0.5 text-[9px] font-bold tracking-wider uppercase shadow-xs backdrop-blur-md">
+                    {item.category?.name || 'EQUIPMENT'}
+                  </div>
 
-                    {primaryImage ? (
-                      <img
-                        src={primaryImage}
-                        alt={item.modelName}
-                        loading="lazy"
-                        decoding="async"
-                        className="h-full w-full object-contain p-2.5 transition-transform duration-500 group-hover/img:scale-105"
+                  {primaryImage ? (
+                    <img
+                      src={primaryImage}
+                      alt={item.modelName}
+                      loading="lazy"
+                      decoding="async"
+                      className="h-full w-full object-contain p-2.5 transition-transform duration-500 group-hover/img:scale-105"
+                    />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center">
+                      <Wrench
+                        className="text-foreground/20 h-14 w-14 transition-all duration-500 group-hover/img:scale-105"
+                        strokeWidth={1}
                       />
-                    ) : (
-                      <div className="flex h-full w-full items-center justify-center">
-                        <Wrench
-                          className="text-foreground/20 h-14 w-14 transition-all duration-500 group-hover/img:scale-105"
-                          strokeWidth={1}
-                        />
-                      </div>
-                    )}
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex flex-col gap-2 px-1">
+                  <div>
+                    <p className="text-muted text-[10px] font-semibold tracking-wider uppercase line-clamp-1">
+                      {item.brand?.name || 'Farm Tool'}
+                    </p>
+                    <h3 className="text-foreground mt-0.5 truncate text-base sm:text-lg font-bold tracking-tight">
+                      {item.modelName}
+                    </h3>
                   </div>
 
-                  <div className="flex flex-col gap-2 px-1">
-                    <div>
-                      <p className="text-muted text-[10px] font-semibold tracking-wider uppercase line-clamp-1">
-                        {item.brand?.name || 'Farm Tool'}
-                      </p>
-                      <h3 className="text-foreground mt-0.5 truncate text-base sm:text-lg font-bold tracking-tight">
-                        {item.modelName}
-                      </h3>
-                    </div>
-
-                    <div className="mt-0.5 flex flex-wrap gap-1.5 text-[10px] sm:text-[11px] font-medium">
-                      {(item.compatibleHpMin || item.compatibleHpMax) && (
-                        <span className="bg-foreground/5 text-foreground/80 rounded-md px-2 py-0.5">
-                          {item.compatibleHpMin && item.compatibleHpMax
-                            ? `${item.compatibleHpMin}-${item.compatibleHpMax} HP`
-                            : `${item.compatibleHpMin || item.compatibleHpMax} HP`}
-                        </span>
-                      )}
-                      {item.usageType && (
-                        <span className="bg-foreground/5 text-foreground/80 rounded-md px-2 py-0.5">
-                          {item.usageType}
-                        </span>
-                      )}
-                      <span className="flex items-center gap-1 rounded-md border border-[var(--color-brand-orange)]/15 bg-[var(--color-brand-orange)]/5 px-2 py-0.5 text-[var(--color-brand-orange)]">
-                        <Star size={10} fill="currentColor" /> 4.8
+                  <div className="mt-0.5 flex flex-wrap gap-1.5 text-[10px] sm:text-[11px] font-medium">
+                    {(item.compatibleHpMin || item.compatibleHpMax) && (
+                      <span className="bg-foreground/5 text-foreground/80 rounded-md px-2 py-0.5">
+                        {item.compatibleHpMin && item.compatibleHpMax
+                          ? `${item.compatibleHpMin}-${item.compatibleHpMax} HP`
+                          : `${item.compatibleHpMin || item.compatibleHpMax} HP`}
                       </span>
-                    </div>
+                    )}
+                    {item.usageType && (
+                      <span className="bg-foreground/5 text-foreground/80 rounded-md px-2 py-0.5">
+                        {item.usageType}
+                      </span>
+                    )}
+                    <span className="flex items-center gap-1 rounded-md border border-[var(--color-brand-orange)]/15 bg-[var(--color-brand-orange)]/5 px-2 py-0.5 text-[var(--color-brand-orange)]">
+                      <Star size={10} fill="currentColor" /> 4.8
+                    </span>
+                  </div>
 
-                    <div className="mt-2.5 flex items-end justify-between border-t border-[var(--border-subtle)] pt-2.5">
-                      <div>
-                        <p className="text-muted mb-0.5 text-[9px] font-medium tracking-wider uppercase">
-                          Starting Price
-                        </p>
-                        <p className="text-foreground text-base sm:text-lg font-black tracking-tight">
-                          {formatImplementPrice(item.priceMin, item.priceMax)}
-                        </p>
-                      </div>
-                      <div className="group-hover:bg-[var(--color-brand-green)] group-hover:text-white group-hover:border-[var(--color-brand-green)] flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border-subtle)] text-foreground/70 transition-all duration-300">
-                        <ChevronRight size={15} strokeWidth={2.5} />
-                      </div>
+                  <div className="mt-2.5 flex items-end justify-between border-t border-[var(--border-subtle)] pt-2.5">
+                    <div>
+                      <p className="text-muted mb-0.5 text-[9px] font-medium tracking-wider uppercase">
+                        Starting Price
+                      </p>
+                      <p className="text-foreground text-base sm:text-lg font-black tracking-tight">
+                        {formatImplementPrice(item.priceMin, item.priceMax)}
+                      </p>
+                    </div>
+                    <div className="group-hover:bg-[var(--color-brand-green)] group-hover:text-white group-hover:border-[var(--color-brand-green)] flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border-subtle)] text-foreground/70 transition-all duration-300">
+                      <ChevronRight size={15} strokeWidth={2.5} />
                     </div>
                   </div>
-                </Link>
-              );
-            })}
+                </div>
+              </Link>
+            );
+          })}
         {/* End spacer for mobile scroll so the last item has right padding */}
         <div className="shrink-0 w-3.5 sm:hidden pointer-events-none" aria-hidden="true" />
       </div>

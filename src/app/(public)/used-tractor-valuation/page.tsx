@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { brandAPI } from '@/lib/api/brands';
+import { sortBrandsBySequence } from '@/lib/utils/brand-sort';
 import { ConditionGrade } from '@/lib/api/usedTractors';
 import {
   Calculator,
@@ -37,10 +38,10 @@ export default function UsedTractorValuationPage() {
   });
 
   useEffect(() => {
-    brandAPI.getAllBrands({ limit: 100 }).then((res) => {
+    brandAPI.getAllBrands({ limit: 100, sortBy: 'sortOrder', sortOrder: 'asc' }).then((res) => {
       if (res.success && res.data) {
         const list = (res.data as any).data || (res.data as any).brands || (Array.isArray(res.data) ? res.data : []);
-        setBrands(list);
+        setBrands(sortBrandsBySequence(list));
       }
     });
   }, []);

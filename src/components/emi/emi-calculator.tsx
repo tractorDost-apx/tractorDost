@@ -21,6 +21,7 @@ import { EmiAmortizationTable } from './emi-amortization-table';
 import { brandAPI, Brand } from '@/lib/api/brands';
 import { tractorAPI, Tractor } from '@/lib/api/tractors';
 import { emiAPI } from '@/lib/api/emi';
+import { sortBrandsBySequence } from '@/lib/utils/brand-sort';
 
 function EmiCalculatorContent() {
   const searchParams = useSearchParams();
@@ -50,10 +51,10 @@ function EmiCalculatorContent() {
     const fetchBrands = async () => {
       setLoadingBrands(true);
       try {
-        const response = await brandAPI.getAllBrands({ limit: 100, isActive: 'true' });
-        const brandsList = response.data?.data || (response.data as any)?.brands || [];
+        const response = await brandAPI.getAllBrands({ limit: 100, isActive: 'true', sortBy: 'sortOrder', sortOrder: 'asc' });
+        const brandsList = (response.data?.data || (response.data as any)?.brands || []) as Brand[];
         if (response.success) {
-          setBrands(brandsList);
+          setBrands(sortBrandsBySequence(brandsList));
         }
       } catch (error) {
         console.error('Failed to fetch brands for EMI calculator', error);

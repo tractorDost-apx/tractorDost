@@ -65,12 +65,12 @@ export default async function TractorDetailsPage({ params }: Props) {
         try {
           const similarRes = await tractorAPI.getAllTractors({
             brandId: tractor.brandId,
-            limit: 4,
+            limit: 5,
           });
           if (similarRes.success) {
             const sPayload = similarRes.data as any;
             const sList = sPayload.tractors || sPayload.data || [];
-            similarTractors = sList.filter((t: any) => t.id !== tractor.id).slice(0, 3);
+            similarTractors = sList.filter((t: any) => t.id !== tractor.id).slice(0, 4);
           }
         } catch (e) {
           console.error('Error fetching similar tractors:', e);
