@@ -1018,13 +1018,13 @@ function TractorCarouselSection({
       <div
         ref={scrollRef}
         onScroll={checkScroll}
-        className="flex w-[calc(100%+1.75rem)] sm:w-full items-stretch gap-3.5 sm:gap-4 overflow-x-auto no-scrollbar snap-x snap-mandatory overscroll-x-contain py-2 px-3.5 -mx-3.5 sm:mx-0 sm:px-0 scroll-pl-3.5 sm:scroll-pl-0 scroll-pr-3.5 sm:scroll-pr-0"
+        className="flex w-[calc(100%+1.75rem)] sm:w-full items-stretch gap-3 sm:gap-4 overflow-x-auto no-scrollbar snap-x snap-mandatory overscroll-x-contain py-2 px-3.5 -mx-3.5 sm:mx-0 sm:px-0 scroll-pl-3.5 sm:scroll-pl-0 scroll-pr-3.5 sm:scroll-pr-0"
       >
         {loading
           ? Array.from({ length: 4 }).map((_, i) => (
             <div
               key={i}
-              className="bg-foreground/5 h-[320px] w-[calc(100%-0.5rem)] sm:w-[calc((100%-1rem)/2)] md:w-[calc((100%-2*1rem)/3)] lg:w-[calc((100%-3*1rem)/4)] shrink-0 snap-start animate-pulse rounded-[1.5rem]"
+              className="bg-foreground/5 h-[265px] sm:h-[320px] w-[66%] max-w-[260px] sm:max-w-none sm:w-[calc((100%-1rem)/2)] md:w-[calc((100%-2*1rem)/3)] lg:w-[calc((100%-3*1rem)/4)] shrink-0 snap-start animate-pulse rounded-[1.25rem] sm:rounded-[1.5rem]"
             />
           ))
           : tractors.map((tractor) => {
@@ -1051,10 +1051,10 @@ function TractorCarouselSection({
                     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
                   }
                 }}
-                className="group bg-white dark:bg-card/90 relative flex shrink-0 w-[calc(100%-0.5rem)] sm:w-[calc((100%-1rem)/2)] md:w-[calc((100%-2*1rem)/3)] lg:w-[calc((100%-3*1rem)/4)] snap-start cursor-pointer flex-col overflow-hidden rounded-[1.5rem] border border-[var(--border-subtle)] p-3 sm:p-3.5 transition-all duration-300 ease-out hover:-translate-y-1 hover:border-[var(--color-brand-green)]/40 hover:shadow-lg"
+                className="group bg-white dark:bg-card/90 relative flex shrink-0 w-[66%] max-w-[260px] sm:max-w-none sm:w-[calc((100%-1rem)/2)] md:w-[calc((100%-2*1rem)/3)] lg:w-[calc((100%-3*1rem)/4)] snap-start cursor-pointer flex-col overflow-hidden rounded-[1.25rem] sm:rounded-[1.5rem] border border-[var(--border-subtle)] p-2.5 sm:p-3.5 shadow-xs transition-all duration-300 ease-out hover:-translate-y-1 hover:border-[var(--color-brand-green)]/40 hover:shadow-lg"
               >
-                <div className="group/img relative mb-3 h-36 sm:h-40 w-full overflow-hidden rounded-xl bg-white dark:bg-white">
-                  <div className="bg-background/85 text-foreground absolute top-2.5 right-2.5 z-10 rounded-full border border-[var(--border-subtle)] px-2.5 py-0.5 text-[9px] font-bold tracking-wider uppercase shadow-xs backdrop-blur-md">
+                <div className="group/img relative mb-2.5 sm:mb-3 h-32 sm:h-40 w-full overflow-hidden rounded-xl border border-black/5 bg-white dark:bg-white">
+                  <div className="bg-background/85 text-foreground absolute top-2 right-2 sm:top-2.5 sm:right-2.5 z-10 rounded-full border border-[var(--border-subtle)] px-2 py-0.5 sm:px-2.5 text-[8.5px] sm:text-[9px] font-bold tracking-wider uppercase shadow-xs backdrop-blur-md">
                     {badge}
                   </div>
 
@@ -1064,51 +1064,51 @@ function TractorCarouselSection({
                       alt={tractor.modelName}
                       loading="lazy"
                       decoding="async"
-                      className="h-full w-full object-contain p-2 transition-transform duration-500 group-hover/img:scale-105"
+                      className="h-full w-full object-contain p-1.5 sm:p-2 transition-transform duration-500 group-hover/img:scale-105"
                     />
                   ) : (
                     <div className="flex h-full w-full items-center justify-center">
                       <Tractor
-                        className="text-foreground/20 h-14 w-14 transition-all duration-500 group-hover/img:scale-105"
+                        className="text-foreground/20 h-12 w-12 sm:h-14 sm:w-14 transition-all duration-500 group-hover/img:scale-105"
                         strokeWidth={1}
                       />
                     </div>
                   )}
                 </div>
 
-                <div className="flex flex-col gap-2 px-1">
+                <div className="flex flex-1 flex-col justify-between gap-1.5 sm:gap-2 px-0.5 sm:px-1">
                   <div>
-                    <p className="text-muted text-[10px] font-semibold tracking-wider uppercase line-clamp-1">
+                    <p className="text-muted text-[9.5px] sm:text-[10px] font-semibold tracking-wider uppercase line-clamp-1">
                       {tractor.brand?.name || 'Tractor'}
                     </p>
-                    <h3 className="text-foreground mt-0.5 truncate text-base sm:text-lg font-bold tracking-tight">
+                    <h3 className="text-foreground mt-0.5 truncate text-sm sm:text-lg font-bold tracking-tight">
                       {tractor.modelName}
                     </h3>
                   </div>
 
-                  <div className="mt-0.5 flex flex-wrap gap-1.5 text-[10px] sm:text-[11px] font-medium">
-                    <span className="bg-foreground/5 text-foreground/80 rounded-md px-2 py-0.5">
+                  <div className="mt-0.5 flex flex-wrap gap-1 sm:gap-1.5 text-[9.5px] sm:text-[11px] font-medium">
+                    <span className="bg-foreground/5 text-foreground/80 rounded-md px-1.5 py-0.5 sm:px-2">
                       {tractor.hp || '--'} HP
                     </span>
-                    <span className="bg-foreground/5 text-foreground/80 rounded-md px-2 py-0.5">
+                    <span className="bg-foreground/5 text-foreground/80 rounded-md px-1.5 py-0.5 sm:px-2">
                       {tractor.driveType === 'FOUR_WD' ? '4WD' : '2WD'}
                     </span>
-                    <span className="flex items-center gap-1 rounded-md border border-[var(--color-brand-orange)]/15 bg-[var(--color-brand-orange)]/5 px-2 py-0.5 text-[var(--color-brand-orange)]">
-                      <Star size={10} fill="currentColor" /> 4.8
+                    <span className="flex items-center gap-0.5 sm:gap-1 rounded-md border border-[var(--color-brand-orange)]/15 bg-[var(--color-brand-orange)]/5 px-1.5 py-0.5 sm:px-2 text-[var(--color-brand-orange)]">
+                      <Star size={9} className="sm:size-[10px]" fill="currentColor" /> 4.8
                     </span>
                   </div>
 
-                  <div className="mt-2.5 flex items-end justify-between border-t border-[var(--border-subtle)] pt-2.5">
+                  <div className="mt-1.5 sm:mt-2.5 flex items-end justify-between border-t border-[var(--border-subtle)] pt-2 sm:pt-2.5">
                     <div>
-                      <p className="text-muted mb-0.5 text-[9px] font-medium tracking-wider uppercase">
+                      <p className="text-muted mb-0.5 text-[8.5px] sm:text-[9px] font-medium tracking-wider uppercase">
                         Starting Price
                       </p>
-                      <p className="text-foreground text-base sm:text-lg font-black tracking-tight">
+                      <p className="text-foreground text-sm sm:text-lg font-black tracking-tight">
                         {formatTractorPrice(tractor.exShowroomPriceMin)}
                       </p>
                     </div>
-                    <div className="group-hover:bg-[var(--color-brand-green)] group-hover:text-white group-hover:border-[var(--color-brand-green)] flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border-subtle)] text-foreground/70 transition-all duration-300">
-                      <ChevronRight size={15} strokeWidth={2.5} />
+                    <div className="group-hover:bg-[var(--color-brand-green)] group-hover:text-white group-hover:border-[var(--color-brand-green)] flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full border border-[var(--border-subtle)] text-foreground/70 transition-all duration-300">
+                      <ChevronRight size={14} className="sm:size-[15px]" strokeWidth={2.5} />
                     </div>
                   </div>
                 </div>

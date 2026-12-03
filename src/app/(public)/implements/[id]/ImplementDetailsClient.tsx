@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { Implement, ImplementTeaser, implementAPI } from '@/lib/api/implements';
 import ImplementFamilyPopover from '@/components/implements/ImplementFamilyPopover';
+import { formatImplementFamilyName } from '@/lib/utils/implement-family-format';
 import { useDetailAccess } from '@/hooks/leads/use-detail-access';
 
 export interface ExtraSpecItem {
@@ -280,7 +281,9 @@ function ImplementDetailsView({
           {implement.family?.name && (
             <>
               <ChevronRight size={12} />
-              <span className="text-muted">{implement.family.name}</span>
+              <span className="text-muted">
+                {formatImplementFamilyName(implement.family.name)}
+              </span>
             </>
           )}
           <ChevronRight size={12} />

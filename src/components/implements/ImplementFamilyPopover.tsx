@@ -4,6 +4,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { Layers, ChevronRight, Info, Sparkles } from 'lucide-react';
 import { ImplementFamilySummary } from '@/lib/api/implements';
+import { formatImplementFamilyName } from '@/lib/utils/implement-family-format';
 
 interface ImplementFamilyPopoverProps {
   family: ImplementFamilySummary;
@@ -58,6 +59,7 @@ export default function ImplementFamilyPopover({
     };
   }, [isOpen]);
 
+  const displayFamilyName = formatImplementFamilyName(family.name);
   const exploreUrl = `/implements?family=${family.id}${brandSlug ? `&brand=${brandSlug}` : brandId ? `&brand=${brandId}` : ''}`;
 
   return (
@@ -79,7 +81,7 @@ export default function ImplementFamilyPopover({
         }`}
       >
         <Layers size={12} className="text-blue-500 transition-transform group-hover:scale-110" />
-        <span>{family.name}</span>
+        <span>{displayFamilyName}</span>
       </button>
 
       {/* Popover Card */}
@@ -101,7 +103,7 @@ export default function ImplementFamilyPopover({
               <div className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-foreground/5 p-1">
                 <img
                   src={family.logoUrl}
-                  alt={family.name}
+                  alt={displayFamilyName}
                   className="h-full w-full object-contain"
                 />
               </div>
@@ -116,7 +118,7 @@ export default function ImplementFamilyPopover({
                 {brandName ? `${brandName} Series` : 'Implement Series'}
               </span>
               <h4 className="text-foreground truncate text-sm font-black tracking-tight">
-                {family.name}
+                {displayFamilyName}
               </h4>
             </div>
           </div>
@@ -132,7 +134,7 @@ export default function ImplementFamilyPopover({
             </p>
           ) : (
             <p className="text-muted text-xs leading-relaxed font-medium">
-              Official {brandName || ''} {family.name} implement family series with high-performance agricultural engineering.
+              Official {brandName || ''} {displayFamilyName} implement family series with high-performance agricultural engineering.
             </p>
           )}
 
