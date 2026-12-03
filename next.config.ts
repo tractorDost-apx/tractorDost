@@ -18,6 +18,10 @@ try {
   // Ignore
 }
 
-const nextConfig: NextConfig = {/* config options here */};
+const nextConfig: NextConfig = {
+  experimental: {
+    agentUpgrade: 'security',
+  },
+};
 
 export default nextConfig;

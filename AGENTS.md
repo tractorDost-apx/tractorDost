@@ -80,3 +80,11 @@ Whenever building a new page (e.g., public pages, catalogs, forms), you MUST fol
   - **Configuration & SEO**: Use `src/config/` for app constants/routes and `src/lib/seo/` for metadata generation.
   - **i18n**: Placed in `src/i18n/messages/` for translations.
 - Do NOT create generic `features/` or `services/` folders at the root. Always use the predefined `src/components/[domain]`, `src/hooks/[domain]`, and `src/lib/api/[domain]` structure.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
