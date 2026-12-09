@@ -26,7 +26,6 @@ interface InventoryTableProps {
   onToggleAvailability: (item: DealerInventoryItem) => void;
   onAddClick: () => void;
   onListForSale?: (item: DealerInventoryItem) => void;
-  isItemListed?: (item: DealerInventoryItem) => boolean;
 }
 
 export function InventoryTable({
@@ -37,7 +36,6 @@ export function InventoryTable({
   onToggleAvailability,
   onAddClick,
   onListForSale,
-  isItemListed,
 }: InventoryTableProps) {
   const getStockStatus = (item: DealerInventoryItem) => {
     if (!item.isAvailable) {
@@ -177,7 +175,7 @@ export function InventoryTable({
               const title = item.tractorName || item.customModel || 'Unnamed Model';
               const isCatalog = Boolean(item.tractorId);
 
-              const isListed = isItemListed ? isItemListed(item) : false;
+              const isListed = item.isListedForSale === true;
 
               return (
                 <tr
@@ -320,7 +318,7 @@ export function InventoryTable({
           const StatusIcon = status.icon;
           const title = item.tractorName || item.customModel || 'Unnamed Model';
           const isCatalog = Boolean(item.tractorId);
-          const isListed = isItemListed ? isItemListed(item) : false;
+          const isListed = item.isListedForSale === true;
 
           return (
             <div

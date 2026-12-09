@@ -1,6 +1,8 @@
 // Types for the used tractor marketplace, mirroring BACKEND/prisma/schema.prisma
 // and the response shapes of BACKEND/src/module/usedMarketplace.
 
+import type { Tractor } from '@/lib/api/tractors';
+
 export enum ConditionGrade {
   EXCELLENT = 'EXCELLENT',
   GOOD = 'GOOD',
@@ -156,7 +158,24 @@ export interface UsedTractorListing {
   createdAt: string;
   updatedAt?: string;
 
-  seller?: { id: number; fullName: string | null; maskedMobile?: string };
+  seller?: {
+    id: number;
+    fullName: string | null;
+    maskedMobile?: string;
+    dealer?: {
+      id: number;
+      businessName: string;
+      slug: string;
+      dealerType: string;
+      isCertified: boolean;
+      rating: number;
+      reviewsCount: number;
+      address: string;
+      district: string;
+      state: string;
+    } | null;
+  };
+  tractor?: Tractor | null;
   media?: ListingMedia[];
   inspections?: UsedInspection[];
 }

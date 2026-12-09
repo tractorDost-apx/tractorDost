@@ -181,6 +181,28 @@ export function CreateDealerModal({ onClose, onSuccess }: CreateDealerModalProps
       }
     }
 
+    if (seoTitle.trim().length > 60) {
+      setApiError('SEO title must be at most 60 characters');
+      return;
+    }
+
+    if (seoDescription.trim().length > 160) {
+      setApiError('SEO description must be at most 160 characters');
+      return;
+    }
+
+    const parsedLat = latitude.trim() ? Number(latitude) : undefined;
+    if (parsedLat !== undefined && (!Number.isFinite(parsedLat) || parsedLat < -90 || parsedLat > 90)) {
+      setApiError('Latitude must be a valid number between -90 and 90');
+      return;
+    }
+
+    const parsedLng = longitude.trim() ? Number(longitude) : undefined;
+    if (parsedLng !== undefined && (!Number.isFinite(parsedLng) || parsedLng < -180 || parsedLng > 180)) {
+      setApiError('Longitude must be a valid number between -180 and 180');
+      return;
+    }
+
     // Construct Payload (EXCLUDING confirmPanNumber and confirmGstNumber!)
     const cleanWebsite = website.trim()
       ? website.trim().startsWith('http://') || website.trim().startsWith('https://')
@@ -204,8 +226,8 @@ export function CreateDealerModal({ onClose, onSuccess }: CreateDealerModalProps
       state: state.trim(),
       district: district.trim(),
       pincode: pincode.trim() || undefined,
-      latitude: latitude ? Number(latitude) : undefined,
-      longitude: longitude ? Number(longitude) : undefined,
+      latitude: parsedLat,
+      longitude: parsedLng,
       serviceRadiusKm: serviceRadiusKm ? Math.min(500, Math.max(1, Math.round(Number(serviceRadiusKm) || 50))) : 50,
       aboutDealer: aboutDealer.trim() || undefined,
       seoTitle: seoTitle.trim() || undefined,
@@ -218,10 +240,13 @@ export function CreateDealerModal({ onClose, onSuccess }: CreateDealerModalProps
       if (res.success) {
         onSuccess();
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Error creating dealer:', err);
-      const firstIssue = err?.response?.data?.error?.[0]?.message;
-      const serverMsg = err?.response?.data?.message;
+      const errData = (
+        err as { response?: { data?: { error?: Array<{ message?: string }>; message?: string } } }
+      )?.response?.data;
+      const firstIssue = errData?.error?.[0]?.message;
+      const serverMsg = errData?.message;
       const msg = firstIssue
         ? serverMsg && serverMsg !== 'Validation failed'
           ? `${serverMsg}: ${firstIssue}`
@@ -675,7 +700,8 @@ export function CreateDealerModal({ onClose, onSuccess }: CreateDealerModalProps
                 <label className="text-muted mb-1.5 block text-xs font-bold">SEO Title</label>
                 <input
                   type="text"
-                  placeholder="Meta title tag"
+                  maxLength={60}
+                  placeholder="Meta title tag (max 60 chars)"
                   value={seoTitle}
                   onChange={(e) => setSeoTitle(e.target.value)}
                   className="text-foreground w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--card-bg)] px-3.5 py-2.5 text-sm font-medium focus:border-lime-400/50 focus:outline-none"
@@ -686,7 +712,8 @@ export function CreateDealerModal({ onClose, onSuccess }: CreateDealerModalProps
                 <label className="text-muted mb-1.5 block text-xs font-bold">SEO Description</label>
                 <input
                   type="text"
-                  placeholder="Meta description tag"
+                  maxLength={160}
+                  placeholder="Meta description tag (max 160 chars)"
                   value={seoDescription}
                   onChange={(e) => setSeoDescription(e.target.value)}
                   className="text-foreground w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--card-bg)] px-3.5 py-2.5 text-sm font-medium focus:border-lime-400/50 focus:outline-none"

@@ -23,6 +23,8 @@ export interface DealerInventoryItem {
   lastUpdated?: string;
   createdAt?: string;
   updatedAt?: string;
+  /** True when a live marketplace listing was published from this exact inventory row */
+  isListedForSale?: boolean;
 }
 
 export interface DealerInventoryPagination {

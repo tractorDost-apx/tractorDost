@@ -1,8 +1,7 @@
 'use client';
 
-import React, { useState, useCallback } from 'react';
+import React, { useState } from 'react';
 import { useDealerInventory } from '@/hooks/dealers/use-dealer-inventory';
-import { useMyUsedListings } from '@/hooks/used-listings/use-used-listings';
 import { InventoryStatsCards } from './components/InventoryStatsCards';
 import { InventoryTable } from './components/InventoryTable';
 import { InventoryFormModal } from './components/InventoryFormModal';
@@ -21,56 +20,6 @@ import {
   ArrowUpDown,
   Tag,
 } from 'lucide-react';
-
-function cleanString(str?: string | null): string {
-  if (!str) return '';
-  return str.toLowerCase().replace(/[^a-z0-9]/g, '');
-}
-
-function isTractorListed(
-  item: DealerInventoryItem,
-  listings: Array<{
-    tractorId?: number | null;
-    tractorBrand?: string | null;
-    tractorModel?: string | null;
-    listingStatus?: string;
-  }>
-): boolean {
-  return listings.some((l) => {
-    // Only consider live or pending listings (ignore rejected, sold, expired)
-    const isLive = l.listingStatus === 'ACTIVE' || l.listingStatus === 'PENDING_APPROVAL';
-    if (!isLive) return false;
-
-    // 1. Exact catalog tractorId match
-    if (item.tractorId && l.tractorId && item.tractorId === l.tractorId) {
-      return true;
-    }
-
-    // 2. Model & Brand matching
-    const itemModel = cleanString(item.tractorName || item.customModel);
-    const listingModel = cleanString(l.tractorModel);
-
-    if (!itemModel || !listingModel) return false;
-
-    const modelMatches =
-      itemModel === listingModel ||
-      itemModel.includes(listingModel) ||
-      listingModel.includes(itemModel);
-
-    const itemBrand = cleanString(item.brand);
-    const listingBrand = cleanString(l.tractorBrand);
-
-    if (itemBrand && listingBrand) {
-      const brandMatches =
-        itemBrand === listingBrand ||
-        itemBrand.includes(listingBrand) ||
-        listingBrand.includes(itemBrand);
-      return modelMatches && brandMatches;
-    }
-
-    return modelMatches;
-  });
-}
 
 export default function DealerInventoryPage() {
   const {
@@ -99,25 +48,6 @@ export default function DealerInventoryPage() {
   const [itemToDelete, setItemToDelete] = useState<DealerInventoryItem | null>(null);
   const [isListForSaleOpen, setIsListForSaleOpen] = useState<boolean>(false);
   const [itemToListForSale, setItemToListForSale] = useState<DealerInventoryItem | null>(null);
-
-  // Fetch dealer's used listings to know which inventory tractors are already live on marketplace
-  const { data: usedListingsData, reload: reloadUsedListings } = useMyUsedListings({
-    page: 1,
-    limit: 100,
-  });
-  const [recentlyListedInventoryIds, setRecentlyListedInventoryIds] = useState<number[]>([]);
-
-  const isItemListed = useCallback(
-    (item: DealerInventoryItem) => {
-      if (recentlyListedInventoryIds.includes(item.inventoryId)) {
-        return true;
-      }
-
-      const listings = usedListingsData?.data ?? [];
-      return isTractorListed(item, listings);
-    },
-    [recentlyListedInventoryIds, usedListingsData]
-  );
 
   // Toast feedback state
   const [toastMessage, setToastMessage] = useState<{
@@ -357,10 +287,10 @@ export default function DealerInventoryPage() {
         onToggleAvailability={handleToggleAvailability}
         onAddClick={handleOpenAddModal}
         onListForSale={(item) => {
+          if (item.isListedForSale) return;
           setItemToListForSale(item);
           setIsListForSaleOpen(true);
         }}
-        isItemListed={isItemListed}
       />
 
       {/* Add / Edit Form Modal */}
@@ -393,11 +323,9 @@ export default function DealerInventoryPage() {
           onSuccess={(msg: string) => {
             showToast('success', msg);
             setIsListForSaleOpen(false);
-            if (itemToListForSale) {
-              setRecentlyListedInventoryIds((prev) => [...prev, itemToListForSale.inventoryId]);
-            }
             setItemToListForSale(null);
-            reloadUsedListings();
+            // Re-read inventory so each row's listed flag comes from the server
+            refetch();
           }}
           initialData={
             itemToListForSale

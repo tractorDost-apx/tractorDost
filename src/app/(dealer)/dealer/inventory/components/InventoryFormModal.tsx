@@ -198,11 +198,10 @@ export function InventoryFormModal({
                     setMode('CATALOG');
                     setFormError(null);
                   }}
-                  className={`flex items-center justify-center gap-2 rounded-2xl border p-3 text-xs font-bold transition-all ${
-                    mode === 'CATALOG'
-                      ? 'border-[var(--color-brand-green)] bg-[var(--color-brand-green)]/10 text-[var(--color-brand-green)] shadow-sm'
-                      : 'bg-foreground/[0.03] text-muted hover:text-foreground hover:bg-foreground/[0.06] border-[var(--border-subtle)]'
-                  }`}
+                  className={`flex items-center justify-center gap-2 rounded-2xl border p-3 text-xs font-bold transition-all ${mode === 'CATALOG'
+                    ? 'border-[var(--color-brand-green)] bg-[var(--color-brand-green)]/10 text-[var(--color-brand-green)] shadow-sm'
+                    : 'bg-foreground/[0.03] text-muted hover:text-foreground hover:bg-foreground/[0.06] border-[var(--border-subtle)]'
+                    }`}
                 >
                   <Tractor size={16} /> Catalog Tractor
                 </button>
@@ -213,11 +212,10 @@ export function InventoryFormModal({
                     setMode('CUSTOM');
                     setFormError(null);
                   }}
-                  className={`flex items-center justify-center gap-2 rounded-2xl border p-3 text-xs font-bold transition-all ${
-                    mode === 'CUSTOM'
-                      ? 'border-purple-500/30 bg-purple-500/10 text-purple-600 shadow-sm dark:text-purple-400'
-                      : 'bg-foreground/[0.03] text-muted hover:text-foreground hover:bg-foreground/[0.06] border-[var(--border-subtle)]'
-                  }`}
+                  className={`flex items-center justify-center gap-2 rounded-2xl border p-3 text-xs font-bold transition-all ${mode === 'CUSTOM'
+                    ? 'border-purple-500/30 bg-purple-500/10 text-purple-600 shadow-sm dark:text-purple-400'
+                    : 'bg-foreground/[0.03] text-muted hover:text-foreground hover:bg-foreground/[0.06] border-[var(--border-subtle)]'
+                    }`}
                 >
                   <Sparkles size={16} /> Custom Model
                 </button>
@@ -385,11 +383,10 @@ export function InventoryFormModal({
             <button
               type="button"
               onClick={() => setIsAvailable(!isAvailable)}
-              className={`flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold tracking-wider uppercase transition-all ${
-                isAvailable
-                  ? 'border border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                  : 'bg-foreground/10 text-muted border border-[var(--border-subtle)]'
-              }`}
+              className={`flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold tracking-wider uppercase transition-all ${isAvailable
+                ? 'border border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                : 'bg-foreground/10 text-muted border border-[var(--border-subtle)]'
+                }`}
             >
               {isAvailable ? <Check size={14} /> : <X size={14} />}
               {isAvailable ? 'Available' : 'Unavailable'}
