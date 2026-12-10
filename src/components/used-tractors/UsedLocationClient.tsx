@@ -18,7 +18,11 @@ import { PublicUsedTractorCard } from '@/components/used-tractors/PublicUsedTrac
 import { PublicUsedQuickViewModal } from '@/components/used-tractors/PublicUsedQuickViewModal';
 import { PublicUsedEnquiryModal } from '@/components/used-tractors/PublicUsedEnquiryModal';
 import { TractorLoader } from '@/components/ui/TractorLoader';
-import type { UsedTractorListing } from '@/types/models/used-listing';
+import {
+  ListingStatus,
+  type ListingFilters,
+  type UsedTractorListing,
+} from '@/types/models/used-listing';
 
 interface UsedLocationClientProps {
   state?: string;
@@ -47,14 +51,17 @@ export function UsedLocationClient({
     async function loadListings() {
       try {
         setLoading(true);
-        const params: any = { limit: 24, page: 1 };
+        const params: Omit<ListingFilters, 'listingStatus'> = { limit: 24, page: 1 };
         if (state) params.state = state;
         if (district) params.district = district;
         if (isCertifiedOnly) params.isCertified = true;
 
-        const res = await usedTractorListingAPI.getAllListings(params);
+        const res = await usedTractorListingAPI.getPublicListings(params);
         if (res.success && res.data) {
-          setTractors(res.data.data || []);
+          const activeTractors = (res.data.data || []).filter(
+            (item) => item.listingStatus === ListingStatus.ACTIVE
+          );
+          setTractors(activeTractors);
           setTotalCount(res.data.total || 0);
         } else {
           setTractors([]);

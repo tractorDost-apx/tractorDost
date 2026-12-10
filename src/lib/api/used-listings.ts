@@ -1,12 +1,12 @@
 import { apiClient } from './axios/axios';
 import { toErrorResult, toResult } from './axios/result';
 import type { ApiResult } from '@/types/api/responses';
+import { ListingStatus } from '@/types/models/used-listing';
 import type {
   AdminListingUpdate,
   CreateListingInput,
   ListingFilters,
   ListingPage,
-  ListingStatus,
   MetaPage,
   UsedDocument,
   UsedEnquiry,
@@ -14,7 +14,7 @@ import type {
 } from '@/types/models/used-listing';
 
 export const usedTractorListingAPI = {
-  /** Public browse; staff also see non-ACTIVE listings */
+  /** Public browse; staff also see non-ACTIVE listings when listingStatus is omitted */
   getAllListings: async (
     params?: ListingFilters
   ): Promise<ApiResult<ListingPage<UsedTractorListing>>> => {
@@ -24,6 +24,16 @@ export const usedTractorListingAPI = {
     } catch (error) {
       return toErrorResult(error, 'Failed to fetch used listings');
     }
+  },
+
+  /** Public /used-tractors browse; always restricts to ACTIVE listings regardless of user role */
+  getPublicListings: async (
+    params?: Omit<ListingFilters, 'listingStatus'>
+  ): Promise<ApiResult<ListingPage<UsedTractorListing>>> => {
+    return usedTractorListingAPI.getAllListings({
+      ...params,
+      listingStatus: ListingStatus.ACTIVE,
+    });
   },
 
   getListingById: async (id: number | string): Promise<ApiResult<UsedTractorListing>> => {

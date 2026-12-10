@@ -88,8 +88,13 @@ export function InventoryFormModal({
     setFormError(null);
 
     // Validation
-    if (stockCount < 0 || !Number.isInteger(stockCount)) {
-      setFormError('Stock count must be a non-negative integer (0 or greater).');
+    if (isEdit) {
+      if (stockCount < 0 || stockCount > 1000 || !Number.isInteger(stockCount)) {
+        setFormError('Stock count must be a non-negative integer between 0 and 1000.');
+        return;
+      }
+    } else if (stockCount !== 1) {
+      setFormError('Only 1 tractor can be added at a time.');
       return;
     }
 
@@ -121,7 +126,7 @@ export function InventoryFormModal({
         const addPayload: AddInventoryPayload = {
           tractorId: mode === 'CATALOG' ? selectedTractor?.id || null : null,
           customModel: mode === 'CUSTOM' ? customModel.trim() : null,
-          stockCount,
+          stockCount: 1,
           expectedArrival: formattedArrival,
           isAvailable,
         };
@@ -339,18 +344,38 @@ export function InventoryFormModal({
               <label className="text-muted block text-xs font-bold">
                 Stock Quantity <span className="text-rose-500">*</span>
               </label>
-              <input
-                type="number"
-                min={0}
-                max={1000}
-                required
-                value={stockCount}
-                onChange={(e) => setStockCount(Math.max(0, parseInt(e.target.value) || 0))}
-                className="text-foreground w-full rounded-2xl border border-[var(--border-subtle)] bg-[var(--background)] px-4 py-2.5 font-mono text-sm font-bold shadow-sm transition-colors focus:border-[var(--color-brand-green)] focus:outline-none"
-              />
-              <span className="text-muted block text-[11px]">
-                Set to 0 if incoming / out of stock.
-              </span>
+              {isEdit ? (
+                <>
+                  <input
+                    type="number"
+                    min={0}
+                    max={1000}
+                    required
+                    value={stockCount}
+                    onChange={(e) => setStockCount(Math.max(0, parseInt(e.target.value) || 0))}
+                    className="text-foreground w-full rounded-2xl border border-[var(--border-subtle)] bg-[var(--background)] px-4 py-2.5 font-mono text-sm font-bold shadow-sm transition-colors focus:border-[var(--color-brand-green)] focus:outline-none"
+                  />
+                  <span className="text-muted block text-[11px]">
+                    Set to 0 if incoming / out of stock.
+                  </span>
+                </>
+              ) : (
+                <>
+                  <input
+                    type="number"
+                    min={1}
+                    max={1}
+                    value={1}
+                    readOnly
+                    disabled
+                    aria-readonly="true"
+                    className="text-muted bg-foreground/[0.04] w-full cursor-not-allowed rounded-2xl border border-[var(--border-subtle)] px-4 py-2.5 font-mono text-sm font-bold opacity-80 shadow-sm focus:outline-none"
+                  />
+                  <span className="text-muted block text-[11px]">
+                    Only 1 tractor can be added at a time.
+                  </span>
+                </>
+              )}
             </div>
 
             {/* Field: Expected Arrival Date */}

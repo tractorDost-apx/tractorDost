@@ -26,11 +26,12 @@ import { PublicUsedTractorCard } from '@/components/used-tractors/PublicUsedTrac
 import { PublicUsedEnquiryModal } from '@/components/used-tractors/PublicUsedEnquiryModal';
 import { PublicUsedQuickViewModal } from '@/components/used-tractors/PublicUsedQuickViewModal';
 import Pagination from '@/components/shared/Pagination';
-import type {
-  UsedTractorListing,
-  ListingFilters,
-  ListingSortBy,
-  ConditionGrade,
+import {
+  ListingStatus,
+  type UsedTractorListing,
+  type ListingFilters,
+  type ListingSortBy,
+  type ConditionGrade,
 } from '@/types/models/used-listing';
 
 const INDIAN_STATES = [
@@ -122,7 +123,7 @@ function UsedTractorsListingContent() {
     const fetchListings = async () => {
       setLoading(true);
       try {
-        const params: ListingFilters = {
+        const params: Omit<ListingFilters, 'listingStatus'> = {
           page,
           limit,
           sortBy,
@@ -174,9 +175,12 @@ function UsedTractorsListingContent() {
           params.ownership = Number(selectedOwnership);
         }
 
-        const res = await usedTractorListingAPI.getAllListings(params);
+        const res = await usedTractorListingAPI.getPublicListings(params);
         if (res.success && res.data) {
-          setTractors(res.data.data || []);
+          const activeTractors = (res.data.data || []).filter(
+            (item) => item.listingStatus === ListingStatus.ACTIVE
+          );
+          setTractors(activeTractors);
           setTotalTractors(res.data.total || 0);
           setTotalPages(res.data.totalPages || 1);
         } else {
