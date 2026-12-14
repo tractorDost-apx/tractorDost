@@ -2,7 +2,22 @@
 
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { tractorAPI, Tractor, LaunchStatus, FuelType, DriveType } from '@/lib/api/tractors';
+import {
+  tractorAPI,
+  Tractor,
+  TractorSpec,
+  LaunchStatus,
+  FuelType,
+  DriveType,
+} from '@/lib/api/tractors';
+import {
+  TRACTOR_FORM_FIELD_TAB,
+  TractorFormErrors,
+  TractorFormField,
+  validateTractorBasics,
+  validateTractorSpec,
+} from '@/lib/validators/tractor-form.schema';
+import NumberStepper from '@/components/ui/NumberStepper';
 import { brandAPI, Brand } from '@/lib/api/brands';
 import { categoryAPI, Category } from '@/lib/api/categories';
 import { tractorFamilyAPI, TractorFamily } from '@/lib/api/tractorFamilies';
@@ -61,9 +76,9 @@ export default function TractorForm({
     driveType: DriveType.TWO_WD,
     isActive: true,
     isFeatured: false,
-    hp: 0,
-    exShowroomPriceMin: 0,
-    exShowroomPriceMax: 0,
+    hp: null,
+    exShowroomPriceMin: null,
+    exShowroomPriceMax: null,
     overview: '',
     seoTitle: '',
     seoDescription: '',
@@ -76,18 +91,24 @@ export default function TractorForm({
   const [mediaFiles, setMediaFiles] = useState<File[]>([]);
   const [brochureFile, setBrochureFile] = useState<File[]>([]);
 
-  // Live validation errors
-  const validationErrors: Record<string, string> = {};
-  if (touched.brandId && (!formData.brandId || formData.brandId === 0))
-    validationErrors.brandId = 'Brand is required';
-  if (touched.modelName && !formData.modelName?.trim())
-    validationErrors.modelName = 'Model Name is required';
-  if (touched.slug && !formData.slug?.trim()) validationErrors.slug = 'Slug is required';
-  if (touched.categoryIds && (!formData.categoryIds || formData.categoryIds.length === 0))
-    validationErrors.categoryIds = 'Select at least one category';
+  // Rules live in lib/validators/tractor-form.schema.ts and mirror the backend. A message is shown
+  // once its field has been touched or a save has been attempted.
+  const basicErrors: TractorFormErrors = validateTractorBasics(formData);
+  const specErrors = validateTractorSpec(formData.spec, { tractorHp: formData.hp });
+  const validationErrors: TractorFormErrors = {};
+  (Object.keys(basicErrors) as TractorFormField[]).forEach((field) => {
+    if (touched[field] && basicErrors[field]) validationErrors[field] = basicErrors[field];
+  });
+
+  const errorText = (field: TractorFormField) =>
+    validationErrors[field] ? (
+      <p className="animate-fade-in text-[11px] font-semibold text-red-500">
+        {validationErrors[field]}
+      </p>
+    ) : null;
 
   const markTouched = (field: string) => setTouched((prev) => ({ ...prev, [field]: true }));
-  const fieldClass = (field: string) =>
+  const fieldClass = (field: TractorFormField) =>
     validationErrors[field]
       ? 'border-red-500/50 focus:border-red-500 focus:ring-red-500/20'
       : 'border-transparent focus:border-[var(--color-brand-green)]/50 focus:ring-[var(--color-brand-green)]/20';
@@ -146,7 +167,10 @@ export default function TractorForm({
       const checked = (e.target as HTMLInputElement).checked;
       setFormData((prev) => ({ ...prev, [name]: checked }));
     } else if (type === 'number') {
-      setFormData((prev) => ({ ...prev, [name]: parseFloat(value) || 0 }));
+      // Empty clears the field; negative numbers are never stored.
+      const parsed = value === '' ? null : parseFloat(value);
+      if (parsed !== null && (Number.isNaN(parsed) || parsed < 0)) return;
+      setFormData((prev) => ({ ...prev, [name]: parsed }));
     } else {
       setFormData((prev) => ({ ...prev, [name]: value }));
     }
@@ -167,125 +191,32 @@ export default function TractorForm({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (loading) return;
 
-    // Mark all mandatory fields as touched
-    setTouched({ brandId: true, modelName: true, slug: true, categoryIds: true });
+    // Validate everything before any request is sent, so a save can never be partial.
+    const issues: { key: string; tab: string; message: string }[] = [];
+    (Object.keys(basicErrors) as TractorFormField[]).forEach((field) => {
+      const message = basicErrors[field];
+      if (message) issues.push({ key: field, tab: TRACTOR_FORM_FIELD_TAB[field], message });
+    });
+    (Object.keys(specErrors) as (keyof TractorSpec)[]).forEach((field) => {
+      const message = specErrors[field];
+      if (message) issues.push({ key: `spec_${field}`, tab: 'specs', message });
+    });
 
-    // Check mandatory fields before proceeding
-    if (!formData.brandId || formData.brandId === 0) {
-      setActiveTab('basic');
-      toast.warning('Please select a valid brand.');
+    if (issues.length > 0) {
+      // Reveal every message, then take the user to the first tab that needs attention.
+      setTouched((prev) => ({ ...prev, ...Object.fromEntries(issues.map((i) => [i.key, true])) }));
+      const tabOrder = TABS.map((tab) => tab.id);
+      const first = [...issues].sort((a, b) => tabOrder.indexOf(a.tab) - tabOrder.indexOf(b.tab))[0];
+      setActiveTab(first.tab);
+      const others = issues.length - 1;
+      toast.warning(
+        others > 0
+          ? `${first.message} (${others} more ${others === 1 ? 'issue' : 'issues'} to fix)`
+          : first.message
+      );
       return;
-    }
-    if (!formData.modelName?.trim()) {
-      setActiveTab('basic');
-      toast.warning('Please enter a Model Name.');
-      return;
-    }
-    if (!formData.slug?.trim()) {
-      setActiveTab('basic');
-      toast.warning('Please enter a Slug.');
-      return;
-    }
-    if (!formData.categoryIds || formData.categoryIds.length === 0) {
-      setActiveTab('basic');
-      toast.warning('Please select at least one category.');
-      return;
-    }
-
-    // Check mandatory spec fields
-    const spec = formData.spec || {};
-    const hasSpecData =
-      Object.keys(spec).length > 0 &&
-      Object.values(spec).some((v) => v !== null && v !== '' && v !== undefined);
-
-    // If the user has entered any spec data (or it's an edit with existing specs), we must validate the mandatory spec fields
-    if (hasSpecData) {
-      if (!spec.cylinders) {
-        setTouched((prev) => ({ ...prev, spec_cylinders: true }));
-        setActiveTab('specs');
-        toast.warning('Cylinders is required in Specifications.');
-        return;
-      }
-      if (!spec.liftingCapacityKg) {
-        setTouched((prev) => ({ ...prev, spec_liftingCapacityKg: true }));
-        setActiveTab('specs');
-        toast.warning('Lifting Capacity is required in Specifications.');
-        return;
-      }
-      // Define specific maximums based on Prisma schema (DECIMAL bounds)
-      const decimalBounds: Record<string, number> = {
-        maxTorqueNm: 999999.99,
-        engineOilCapacityL: 999.99,
-        maxSpeedFwdKmph: 999.99,
-        maxSpeedRevKmph: 999.99,
-        pumpFlowRateLpm: 9999.99,
-        turningRadiusM: 999.99,
-        fuelConsumptionLph: 999.99,
-        batteryCapacityKwh: 999999.99,
-        motorKw: 999999.99,
-        chargingTimeHours: 99.99,
-        annualServiceCostEstimate: 99999999.99,
-      };
-
-      for (const [key, val] of Object.entries(spec)) {
-        if (typeof val === 'number') {
-          const maxAllowed = decimalBounds[key] || 2000000000;
-          if (val > maxAllowed) {
-            setTouched((prev) => ({ ...prev, [`spec_${key}`]: true }));
-            setActiveTab('specs');
-            toast.warning(
-              `${key.replace(/([A-Z])/g, ' $1').replace(/^./, (str) => str.toUpperCase())} must be less than or equal to ${maxAllowed.toLocaleString()}.`
-            );
-            return;
-          }
-          if (val < 0) {
-            setTouched((prev) => ({ ...prev, [`spec_${key}`]: true }));
-            setActiveTab('specs');
-            toast.warning(
-              `${key.replace(/([A-Z])/g, ' $1').replace(/^./, (str) => str.toUpperCase())} must be a positive number.`
-            );
-            return;
-          }
-        }
-      }
-    }
-
-    // Validate general vehicle pricing
-    if (formData.exShowroomPriceMin && Number(formData.exShowroomPriceMin) < 0) {
-      setActiveTab('pricing');
-      toast.warning('Minimum ex-showroom price cannot be negative.');
-      return;
-    }
-    if (formData.exShowroomPriceMax && Number(formData.exShowroomPriceMax) < 0) {
-      setActiveTab('pricing');
-      toast.warning('Maximum ex-showroom price cannot be negative.');
-      return;
-    }
-    if (
-      formData.exShowroomPriceMin &&
-      formData.exShowroomPriceMax &&
-      Number(formData.exShowroomPriceMin) > Number(formData.exShowroomPriceMax)
-    ) {
-      setActiveTab('pricing');
-      toast.warning('Minimum ex-showroom price cannot be greater than maximum ex-showroom price.');
-      return;
-    }
-
-    // Validate state-wise pricing before saving
-    if (formData.priceByState && formData.priceByState.length > 0) {
-      for (const p of formData.priceByState) {
-        if (!p.exShowroom || Number(p.exShowroom) <= 0) {
-          setActiveTab('pricing');
-          toast.warning(`Invalid pricing for ${p.state}: Ex-showroom price must be greater than 0. Negative or zero pricing is not allowed.`);
-          return;
-        }
-        if (Number(p.rtoCharges) < 0 || Number(p.insuranceEst) < 0 || Number(p.dealerCharges) < 0) {
-          setActiveTab('pricing');
-          toast.warning(`Invalid pricing for ${p.state}: Additional charges cannot be negative.`);
-          return;
-        }
-      }
     }
 
     setLoading(true);
@@ -452,7 +383,7 @@ export default function TractorForm({
 
       {/* Main Content Area */}
       <div className="w-full flex-1">
-        <form onSubmit={handleSubmit} className="glass-panel rounded-2xl p-6 md:p-8">
+        <form onSubmit={handleSubmit} noValidate className="glass-panel rounded-2xl p-6 md:p-8">
           {/* TAB 1: BASIC INFO */}
           {activeTab === 'basic' && (
             <div className="animate-fade-in flex flex-col gap-6">
@@ -613,13 +544,21 @@ export default function TractorForm({
                   <label className="text-muted text-xs font-bold tracking-wider uppercase">
                     Horsepower (HP)
                   </label>
-                  <input
-                    type="number"
+                  <NumberStepper
                     name="hp"
-                    value={formData.hp ?? ''}
-                    onChange={handleChange}
-                    className="bg-foreground/5 text-foreground focus:bg-background w-full rounded-xl border border-transparent px-4 py-3 text-sm font-bold transition-all focus:border-[var(--color-brand-green)]/50 focus:ring-2 focus:ring-[var(--color-brand-green)]/20"
+                    label="Horsepower (HP)"
+                    value={formData.hp}
+                    onValueChange={(next) => {
+                      markTouched('hp');
+                      setFormData((prev) => ({ ...prev, hp: next }));
+                    }}
+                    min={1}
+                    max={1000}
+                    step={1}
+                    integer
+                    invalid={!!validationErrors.hp}
                   />
+                  {errorText('hp')}
                 </div>
 
                 <div className="flex flex-col gap-2">
@@ -642,7 +581,7 @@ export default function TractorForm({
 
                 <div className="flex flex-col gap-2">
                   <label className="text-muted text-xs font-bold tracking-wider uppercase">
-                    Drive Type
+                    Drive Type <span className="text-red-500">*</span>
                   </label>
                   <select
                     name="driveType"
@@ -680,7 +619,9 @@ export default function TractorForm({
             <TractorSpecForm
               spec={formData.spec || {}}
               touched={touched}
+              errors={specErrors}
               onChange={(field, value) => {
+                markTouched(`spec_${field}`);
                 setFormData((prev) => ({
                   ...prev,
                   spec: {
@@ -711,7 +652,7 @@ export default function TractorForm({
                       min="0"
                       step="any"
                       name="exShowroomPriceMin"
-                      value={formData.exShowroomPriceMin || ''}
+                      value={formData.exShowroomPriceMin ?? ''}
                       onChange={handleChange}
                       onKeyDown={(e) => {
                         if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault();
@@ -720,6 +661,7 @@ export default function TractorForm({
                       className="bg-foreground/5 text-foreground focus:bg-background w-full rounded-xl border border-transparent py-3 pr-4 pl-8 text-sm font-bold transition-all focus:border-[var(--color-brand-green)]/50 focus:ring-2 focus:ring-[var(--color-brand-green)]/20"
                     />
                   </div>
+                  {errorText('exShowroomPriceMin')}
                 </div>
 
                 <div className="flex flex-col gap-2">
@@ -735,7 +677,7 @@ export default function TractorForm({
                       min="0"
                       step="any"
                       name="exShowroomPriceMax"
-                      value={formData.exShowroomPriceMax || ''}
+                      value={formData.exShowroomPriceMax ?? ''}
                       onChange={handleChange}
                       onKeyDown={(e) => {
                         if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault();
@@ -744,6 +686,7 @@ export default function TractorForm({
                       className="bg-foreground/5 text-foreground focus:bg-background w-full rounded-xl border border-transparent py-3 pr-4 pl-8 text-sm font-bold transition-all focus:border-[var(--color-brand-green)]/50 focus:ring-2 focus:ring-[var(--color-brand-green)]/20"
                     />
                   </div>
+                  {errorText('exShowroomPriceMax')}
                 </div>
 
                 <div className="flex flex-col gap-2">
@@ -802,6 +745,7 @@ export default function TractorForm({
                 prices={formData.priceByState || []}
                 onChange={(prices) => setFormData((prev) => ({ ...prev, priceByState: prices }))}
               />
+              {errorText('priceByState')}
             </div>
           )}
 
@@ -900,6 +844,7 @@ export default function TractorForm({
                     placeholder="https://youtube.com/..."
                     className="bg-foreground/5 text-foreground focus:bg-background w-full rounded-xl border border-transparent px-4 py-3 text-sm font-bold transition-all focus:border-[var(--color-brand-green)]/50 focus:ring-2 focus:ring-[var(--color-brand-green)]/20"
                   />
+                  {errorText('videoUrl')}
                 </div>
               </div>
 
@@ -918,6 +863,7 @@ export default function TractorForm({
                     placeholder="Best Mahindra Tractor..."
                     className="bg-foreground/5 text-foreground focus:bg-background w-full rounded-xl border border-transparent px-4 py-3 text-sm font-bold transition-all focus:border-[var(--color-brand-green)]/50 focus:ring-2 focus:ring-[var(--color-brand-green)]/20"
                   />
+                  {errorText('seoTitle')}
                 </div>
 
                 <div className="flex flex-col gap-2">
@@ -933,6 +879,7 @@ export default function TractorForm({
                     placeholder="Discover the best..."
                     className="bg-foreground/5 text-foreground focus:bg-background w-full rounded-xl border border-transparent px-4 py-3 text-sm font-bold transition-all focus:border-[var(--color-brand-green)]/50 focus:ring-2 focus:ring-[var(--color-brand-green)]/20"
                   />
+                  {errorText('seoDescription')}
                 </div>
 
                 <div className="flex flex-col gap-2">
@@ -947,6 +894,7 @@ export default function TractorForm({
                     placeholder="tractor, mahindra, 4wd..."
                     className="bg-foreground/5 text-foreground focus:bg-background w-full rounded-xl border border-transparent px-4 py-3 text-sm font-bold transition-all focus:border-[var(--color-brand-green)]/50 focus:ring-2 focus:ring-[var(--color-brand-green)]/20"
                   />
+                  {errorText('metaKeywords')}
                 </div>
               </div>
             </div>

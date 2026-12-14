@@ -13,11 +13,32 @@ import {
   ParkingBrakeType,
   DisplayType,
 } from '@/lib/api/tractors';
+import NumberStepper from '@/components/ui/NumberStepper';
+import {
+  SPEC_MANDATORY_LABELS,
+  SPEC_NUMBER_RULES,
+  SpecErrors,
+  specTextMax,
+} from '@/lib/validators/tractor-form.schema';
 
 interface TractorSpecFormProps {
   spec: Partial<TractorSpec>;
   onChange: (field: keyof TractorSpec, value: any) => void;
   touched?: Record<string, boolean>;
+  errors?: SpecErrors;
+}
+
+type SpecValue = string | number | boolean | null | undefined;
+type ValueHandler = (name: keyof TractorSpec, value: SpecValue) => void;
+
+interface FieldProps {
+  label: string;
+  name: keyof TractorSpec;
+  spec: Partial<TractorSpec>;
+  onValueChange: ValueHandler;
+  required?: boolean;
+  touched?: Record<string, boolean>;
+  errors?: SpecErrors;
 }
 
 const SectionTitle = ({ title }: { title: string }) => (
@@ -26,45 +47,75 @@ const SectionTitle = ({ title }: { title: string }) => (
   </h3>
 );
 
+const FieldLabel = ({ label, required }: { label: string; required: boolean }) => (
+  <label className="text-foreground/60 flex items-center text-[11px] font-extrabold tracking-wider uppercase">
+    {label}
+    {required && <span className="ml-1 text-red-500">*</span>}
+  </label>
+);
+
+const FieldError = ({ message }: { message?: string }) =>
+  message ? (
+    <p className="animate-fade-in text-[11px] font-semibold text-red-500">{message}</p>
+  ) : null;
+
 const InputField = ({
   label,
   name,
   type = 'text',
   spec,
-  handleChange,
-  required = false,
+  onValueChange,
+  required,
   touched,
-}: any) => {
-  const isMissing =
-    required &&
-    (spec[name as keyof TractorSpec] === undefined ||
-      spec[name as keyof TractorSpec] === null ||
-      spec[name as keyof TractorSpec] === '');
-  const isError = isMissing && touched?.[`spec_${name}`];
+  errors,
+  placeholder,
+}: FieldProps & { type?: 'text' | 'number'; placeholder?: string }) => {
+  const value = spec[name] as string | number | null | undefined;
+  const error = touched?.[`spec_${name}`] ? errors?.[name] : undefined;
+  const isRequired = !!required || name in SPEC_MANDATORY_LABELS;
+  const rule = SPEC_NUMBER_RULES[name];
 
   return (
     <div className="flex w-full flex-col gap-1.5">
-      <label className="text-foreground/60 flex items-center text-[11px] font-extrabold tracking-wider uppercase">
-        {label}
-        {required && <span className="ml-1 text-red-500">*</span>}
-      </label>
-      <input
-        type={type}
-        name={name}
-        value={spec[name as keyof TractorSpec] ?? ''}
-        onChange={handleChange}
-        className={`bg-foreground/5 text-foreground focus:bg-background w-full rounded-xl border px-4 py-3 text-sm font-bold transition-all focus:ring-2 ${
-          isError
-            ? 'border-red-500/50 focus:border-red-500 focus:ring-red-500/20'
-            : 'border-transparent focus:border-[var(--color-brand-green)]/50 focus:ring-[var(--color-brand-green)]/20'
-        }`}
-        placeholder={type === 'number' ? '0' : 'Not Specified'}
-      />
-      {isError && (
-        <p className="animate-fade-in text-[11px] font-semibold text-red-500">
-          {label} is required
-        </p>
+      <FieldLabel label={label} required={isRequired} />
+      {type === 'number' && rule ? (
+        <NumberStepper
+          name={name}
+          label={label}
+          value={value}
+          onValueChange={(next) => onValueChange(name, next)}
+          min={rule.kind === 'int' ? rule.min : 0.1}
+          max={rule.max}
+          step={rule.kind === 'int' ? 1 : 0.1}
+          integer={rule.kind === 'int'}
+          invalid={!!error}
+        />
+      ) : (
+        <input
+          type={type}
+          name={name}
+          value={value ?? ''}
+          onChange={(e) =>
+            onValueChange(
+              name,
+              type === 'number'
+                ? e.target.value === ''
+                  ? null
+                  : Number(e.target.value)
+                : e.target.value || null
+            )
+          }
+          maxLength={type === 'text' ? specTextMax(name) : undefined}
+          aria-invalid={!!error}
+          placeholder={placeholder ?? 'Not specified'}
+          className={`bg-foreground/5 text-foreground focus:bg-background w-full rounded-xl border px-4 py-3 text-sm font-bold transition-all focus:ring-2 ${
+            error
+              ? 'border-red-500/50 focus:border-red-500 focus:ring-red-500/20'
+              : 'border-transparent focus:border-[var(--color-brand-green)]/50 focus:ring-[var(--color-brand-green)]/20'
+          }`}
+        />
       )}
+      <FieldError message={error} />
     </div>
   );
 };
@@ -74,71 +125,67 @@ const SelectField = ({
   name,
   options,
   spec,
-  handleChange,
-  required = false,
+  onValueChange,
+  required,
   touched,
-}: any) => {
-  const value = spec[name as keyof TractorSpec];
-  const selectOptions = Array.from(new Set([...(options || []), ...(value ? [String(value)] : [])]));
-  const isMissing = required && (!value || value === '');
-  const isError = isMissing && touched?.[`spec_${name}`];
+  errors,
+}: FieldProps & { options: readonly string[] }) => {
+  const value = spec[name] as string | null | undefined;
+  const selectOptions = Array.from(new Set([...options, ...(value ? [String(value)] : [])]));
+  const error = touched?.[`spec_${name}`] ? errors?.[name] : undefined;
+  const isRequired = !!required || name in SPEC_MANDATORY_LABELS;
 
   return (
     <div className="flex w-full flex-col gap-1.5">
-      <label className="text-foreground/60 flex items-center text-[11px] font-extrabold tracking-wider uppercase">
-        {label}
-        {required && <span className="ml-1 text-red-500">*</span>}
-      </label>
+      <FieldLabel label={label} required={isRequired} />
       <select
         name={name}
         value={value || ''}
-        onChange={handleChange}
+        onChange={(e) => onValueChange(name, e.target.value || null)}
+        aria-invalid={!!error}
         className={`bg-foreground/5 text-foreground focus:bg-background w-full appearance-none rounded-xl border px-4 py-3 text-sm font-bold transition-all focus:ring-2 ${
-          isError
+          error
             ? 'border-red-500/50 focus:border-red-500 focus:ring-red-500/20'
             : 'border-transparent focus:border-[var(--color-brand-green)]/50 focus:ring-[var(--color-brand-green)]/20'
         }`}
       >
         <option value="">Not Specified</option>
-        {selectOptions.map((opt: string) => (
+        {selectOptions.map((opt) => (
           <option key={opt} value={opt}>
             {opt.replace(/_/g, ' ')}
           </option>
         ))}
       </select>
-      {isError && (
-        <p className="animate-fade-in text-[11px] font-semibold text-red-500">
-          {label} is required
-        </p>
-      )}
+      <FieldError message={error} />
     </div>
   );
 };
 
-const CheckboxField = ({ label, name, spec, handleChange }: any) => (
+const CheckboxField = ({
+  label,
+  name,
+  spec,
+  onValueChange,
+}: {
+  label: string;
+  name: keyof TractorSpec;
+  spec: Partial<TractorSpec>;
+  onValueChange: ValueHandler;
+}) => (
   <label className="bg-foreground/5 flex cursor-pointer items-center gap-3 rounded-xl p-4">
     <input
       type="checkbox"
       name={name}
-      checked={!!spec[name as keyof TractorSpec]}
-      onChange={handleChange}
+      checked={!!spec[name]}
+      onChange={(e) => onValueChange(name, e.target.checked)}
       className="bg-background h-5 w-5 rounded border-[var(--border-brand)] text-[var(--color-brand-green)] focus:ring-[var(--color-brand-green)]"
     />
     <span className="text-sm font-bold">{label}</span>
   </label>
 );
 
-export default function TractorSpecForm({ spec, onChange, touched }: TractorSpecFormProps) {
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-    const { name, value, type } = e.target;
-    if (type === 'checkbox') {
-      onChange(name as keyof TractorSpec, (e.target as HTMLInputElement).checked);
-    } else if (type === 'number') {
-      onChange(name as keyof TractorSpec, value ? parseFloat(value) : null);
-    } else {
-      onChange(name as keyof TractorSpec, value || null);
-    }
-  };
+export default function TractorSpecForm({ spec, onChange, touched, errors }: TractorSpecFormProps) {
+  const setValue: ValueHandler = (name, value) => onChange(name, value);
 
   return (
     <div className="animate-fade-in flex flex-col gap-2">
@@ -154,70 +201,70 @@ export default function TractorSpecForm({ spec, onChange, touched }: TractorSpec
           name="engineCc"
           type="number"
           spec={spec}
-          handleChange={handleChange}
-          touched={touched}
+          onValueChange={setValue}
+          touched={touched} errors={errors}
         />
         <InputField
           label="Cylinders"
           name="cylinders"
           type="number"
           spec={spec}
-          handleChange={handleChange}
+          onValueChange={setValue}
           required
-          touched={touched}
+          touched={touched} errors={errors}
         />
         <InputField
           label="Rated RPM"
           name="ratedRpm"
           type="number"
           spec={spec}
-          handleChange={handleChange}
-          touched={touched}
+          onValueChange={setValue}
+          touched={touched} errors={errors}
         />
         <InputField
           label="Max Torque (Nm)"
           name="maxTorqueNm"
           type="number"
           spec={spec}
-          handleChange={handleChange}
-          touched={touched}
+          onValueChange={setValue}
+          touched={touched} errors={errors}
         />
         <SelectField
           label="Cooling Type"
           name="coolingType"
           options={Object.values(CoolingType)}
           spec={spec}
-          handleChange={handleChange}
-          touched={touched}
+          onValueChange={setValue}
+          touched={touched} errors={errors}
         />
         <InputField
           label="Aspiration"
           name="aspiration"
           spec={spec}
-          handleChange={handleChange}
-          touched={touched}
+          onValueChange={setValue}
+          touched={touched} errors={errors}
         />
         <InputField
           label="Air Filter Type"
           name="airFilterType"
           spec={spec}
-          handleChange={handleChange}
-          touched={touched}
+          onValueChange={setValue}
+          touched={touched} errors={errors}
         />
         <InputField
           label="Fuel Injection Type"
           name="fuelInjectionType"
           spec={spec}
-          handleChange={handleChange}
-          touched={touched}
+          onValueChange={setValue}
+          touched={touched} errors={errors}
         />
         <InputField
           label="Engine Oil Capacity (L)"
           name="engineOilCapacityL"
           type="number"
           spec={spec}
-          handleChange={handleChange}
-          touched={touched}
+          onValueChange={setValue}
+          touched={touched} errors={errors}
         />
       </div>
 
@@ -228,48 +275,48 @@ export default function TractorSpecForm({ spec, onChange, touched }: TractorSpec
           name="gearboxType"
           options={Object.values(GearboxType)}
           spec={spec}
-          handleChange={handleChange}
-          touched={touched}
+          onValueChange={setValue}
+          touched={touched} errors={errors}
         />
         <SelectField
           label="Clutch Type"
           name="clutchType"
           options={Object.values(ClutchType)}
           spec={spec}
-          handleChange={handleChange}
-          touched={touched}
+          onValueChange={setValue}
+          touched={touched} errors={errors}
         />
         <InputField
           label="Forward Gears"
           name="forwardGears"
           type="number"
           spec={spec}
-          handleChange={handleChange}
-          touched={touched}
+          onValueChange={setValue}
+          touched={touched} errors={errors}
         />
         <InputField
           label="Reverse Gears"
           name="reverseGears"
           type="number"
           spec={spec}
-          handleChange={handleChange}
-          touched={touched}
+          onValueChange={setValue}
+          touched={touched} errors={errors}
         />
         <InputField
           label="Max Speed Fwd (Kmph)"
           name="maxSpeedFwdKmph"
           type="number"
           spec={spec}
-          handleChange={handleChange}
-          touched={touched}
+          onValueChange={setValue}
+          touched={touched} errors={errors}
         />
         <InputField
           label="Max Speed Rev (Kmph)"
           name="maxSpeedRevKmph"
           type="number"
           spec={spec}
-          handleChange={handleChange}
-          touched={touched}
+          onValueChange={setValue}
+          touched={touched} errors={errors}
         />
       </div>
       <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-3">
@@ -277,19 +324,19 @@ export default function TractorSpecForm({ spec, onChange, touched }: TractorSpec
           label="Has Creeper"
           name="hasCreeper"
           spec={spec}
-          handleChange={handleChange}
+          onValueChange={setValue}
         />
         <CheckboxField
           label="Has Shuttle"
           name="hasShuttle"
           spec={spec}
-          handleChange={handleChange}
+          onValueChange={setValue}
         />
         <CheckboxField
           label="Differential Lock"
           name="differentialLock"
           spec={spec}
-          handleChange={handleChange}
+          onValueChange={setValue}
         />
       </div>
 
@@ -300,39 +347,39 @@ export default function TractorSpecForm({ spec, onChange, touched }: TractorSpec
           name="ptoType"
           options={Object.values(PtoType)}
           spec={spec}
-          handleChange={handleChange}
-          touched={touched}
+          onValueChange={setValue}
+          touched={touched} errors={errors}
         />
         <InputField
           label="PTO HP"
           name="ptoHp"
           type="number"
           spec={spec}
-          handleChange={handleChange}
-          touched={touched}
+          onValueChange={setValue}
+          touched={touched} errors={errors}
         />
         <InputField
           label="PTO RPM"
           name="ptoRpm"
           type="number"
           spec={spec}
-          handleChange={handleChange}
-          touched={touched}
+          onValueChange={setValue}
+          touched={touched} errors={errors}
         />
         <InputField
           label="PTO RPM Options"
           name="ptoRpmOptions"
           placeholder="e.g. 540 / 1000"
           spec={spec}
-          handleChange={handleChange}
-          touched={touched}
+          onValueChange={setValue}
+          touched={touched} errors={errors}
         />
         <InputField
           label="PTO Shaft Type"
           name="ptoShaftType"
           spec={spec}
-          handleChange={handleChange}
-          touched={touched}
+          onValueChange={setValue}
+          touched={touched} errors={errors}
         />
       </div>
 
@@ -343,41 +390,41 @@ export default function TractorSpecForm({ spec, onChange, touched }: TractorSpec
           name="hydraulicsType"
           options={Object.values(HydraulicsType)}
           spec={spec}
-          handleChange={handleChange}
-          touched={touched}
+          onValueChange={setValue}
+          touched={touched} errors={errors}
         />
         <InputField
           label="Lifting Capacity (Kg)"
           name="liftingCapacityKg"
           type="number"
           spec={spec}
-          handleChange={handleChange}
+          onValueChange={setValue}
           required
-          touched={touched}
+          touched={touched} errors={errors}
         />
         <InputField
           label="Pump Flow Rate (Lpm)"
           name="pumpFlowRateLpm"
           type="number"
           spec={spec}
-          handleChange={handleChange}
-          touched={touched}
+          onValueChange={setValue}
+          touched={touched} errors={errors}
         />
         <InputField
           label="Linkage Category"
           name="linkageCategory"
           placeholder="e.g. CAT II"
           spec={spec}
-          handleChange={handleChange}
-          touched={touched}
+          onValueChange={setValue}
+          touched={touched} errors={errors}
         />
         <InputField
           label="Aux Hydraulic Ports"
           name="auxHydraulicPorts"
           type="number"
           spec={spec}
-          handleChange={handleChange}
-          touched={touched}
+          onValueChange={setValue}
+          touched={touched} errors={errors}
         />
       </div>
 
@@ -392,24 +439,24 @@ export default function TractorSpecForm({ spec, onChange, touched }: TractorSpec
             'POWER / MECHANICAL',
           ]}
           spec={spec}
-          handleChange={handleChange}
-          touched={touched}
+          onValueChange={setValue}
+          touched={touched} errors={errors}
         />
         <SelectField
           label="Brake Type"
           name="brakeType"
           options={Object.values(BrakeType)}
           spec={spec}
-          handleChange={handleChange}
-          touched={touched}
+          onValueChange={setValue}
+          touched={touched} errors={errors}
         />
         <SelectField
           label="Parking Brake"
           name="parkingBrake"
           options={Object.values(ParkingBrakeType)}
           spec={spec}
-          handleChange={handleChange}
-          touched={touched}
+          onValueChange={setValue}
+          touched={touched} errors={errors}
         />
       </div>
       <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
@@ -418,16 +465,16 @@ export default function TractorSpecForm({ spec, onChange, touched }: TractorSpec
           name="suspendedPedal"
           placeholder="e.g. Yes"
           spec={spec}
-          handleChange={handleChange}
-          touched={touched}
+          onValueChange={setValue}
+          touched={touched} errors={errors}
         />
         <InputField
           label="Steering Seat"
           name="steeringSeat"
           placeholder="e.g. Adjustable"
           spec={spec}
-          handleChange={handleChange}
-          touched={touched}
+          onValueChange={setValue}
+          touched={touched} errors={errors}
         />
       </div>
 
@@ -438,56 +485,56 @@ export default function TractorSpecForm({ spec, onChange, touched }: TractorSpec
           name="overallLengthMm"
           type="number"
           spec={spec}
-          handleChange={handleChange}
-          touched={touched}
+          onValueChange={setValue}
+          touched={touched} errors={errors}
         />
         <InputField
           label="Overall Width (Mm)"
           name="overallWidthMm"
           type="number"
           spec={spec}
-          handleChange={handleChange}
-          touched={touched}
+          onValueChange={setValue}
+          touched={touched} errors={errors}
         />
         <InputField
           label="Overall Height (Mm)"
           name="overallHeightMm"
           type="number"
           spec={spec}
-          handleChange={handleChange}
-          touched={touched}
+          onValueChange={setValue}
+          touched={touched} errors={errors}
         />
         <InputField
           label="Wheelbase (Mm)"
           name="wheelbaseMm"
           type="text"
           spec={spec}
-          handleChange={handleChange}
-          touched={touched}
+          onValueChange={setValue}
+          touched={touched} errors={errors}
         />
         <InputField
           label="Ground Clearance (Mm)"
           name="groundClearanceMm"
           type="number"
           spec={spec}
-          handleChange={handleChange}
-          touched={touched}
+          onValueChange={setValue}
+          touched={touched} errors={errors}
         />
         <InputField
           label="Turning Radius (M)"
           name="turningRadiusM"
           type="number"
           spec={spec}
-          handleChange={handleChange}
-          touched={touched}
+          onValueChange={setValue}
+          touched={touched} errors={errors}
         />
         <InputField
           label="Total Weight (Kg)"
           name="totalWeightKg"
           type="number"
           spec={spec}
-          handleChange={handleChange}
-          touched={touched}
+          onValueChange={setValue}
+          touched={touched} errors={errors}
         />
       </div>
 
@@ -497,23 +544,23 @@ export default function TractorSpecForm({ spec, onChange, touched }: TractorSpec
           label="Front Tyre Size"
           name="frontTyreSize"
           spec={spec}
-          handleChange={handleChange}
-          touched={touched}
+          onValueChange={setValue}
+          touched={touched} errors={errors}
         />
         <InputField
           label="Rear Tyre Size"
           name="rearTyreSize"
           spec={spec}
-          handleChange={handleChange}
-          touched={touched}
+          onValueChange={setValue}
+          touched={touched} errors={errors}
         />
         <InputField
           label="Tyre Type"
           name="tyreType"
           placeholder="e.g. Bias / Radial"
           spec={spec}
-          handleChange={handleChange}
-          touched={touched}
+          onValueChange={setValue}
+          touched={touched} errors={errors}
         />
       </div>
 
@@ -524,40 +571,40 @@ export default function TractorSpecForm({ spec, onChange, touched }: TractorSpec
           name="fuelTankCapacityL"
           type="number"
           spec={spec}
-          handleChange={handleChange}
-          touched={touched}
+          onValueChange={setValue}
+          touched={touched} errors={errors}
         />
         <InputField
           label="Fuel Consumption (Lph)"
           name="fuelConsumptionLph"
           type="number"
           spec={spec}
-          handleChange={handleChange}
-          touched={touched}
+          onValueChange={setValue}
+          touched={touched} errors={errors}
         />
         <InputField
           label="Battery Voltage"
           name="batteryVoltage"
           type="number"
           spec={spec}
-          handleChange={handleChange}
-          touched={touched}
+          onValueChange={setValue}
+          touched={touched} errors={errors}
         />
         <InputField
           label="Battery Ah"
           name="batteryAh"
           type="number"
           spec={spec}
-          handleChange={handleChange}
-          touched={touched}
+          onValueChange={setValue}
+          touched={touched} errors={errors}
         />
         <InputField
           label="Alternator Amps"
           name="alternatorAmps"
           type="number"
           spec={spec}
-          handleChange={handleChange}
-          touched={touched}
+          onValueChange={setValue}
+          touched={touched} errors={errors}
         />
       </div>
 
@@ -568,69 +615,69 @@ export default function TractorSpecForm({ spec, onChange, touched }: TractorSpec
           name="warrantyYears"
           type="number"
           spec={spec}
-          handleChange={handleChange}
-          touched={touched}
+          onValueChange={setValue}
+          touched={touched} errors={errors}
         />
         <InputField
           label="Warranty Hours"
           name="warrantyHours"
           type="number"
           spec={spec}
-          handleChange={handleChange}
-          touched={touched}
+          onValueChange={setValue}
+          touched={touched} errors={errors}
         />
         <InputField
           label="First Service Hours"
           name="firstServiceHours"
           type="number"
           spec={spec}
-          handleChange={handleChange}
-          touched={touched}
+          onValueChange={setValue}
+          touched={touched} errors={errors}
         />
         <InputField
           label="Regular Service Interval (H)"
           name="regularServiceIntervalH"
           type="number"
           spec={spec}
-          handleChange={handleChange}
-          touched={touched}
+          onValueChange={setValue}
+          touched={touched} errors={errors}
         />
         <InputField
           label="Oil Change Interval (H)"
           name="oilChangeIntervalH"
           type="number"
           spec={spec}
-          handleChange={handleChange}
-          touched={touched}
+          onValueChange={setValue}
+          touched={touched} errors={errors}
         />
         <InputField
           label="Fuel Pump"
           name="fuelPump"
           spec={spec}
-          handleChange={handleChange}
-          touched={touched}
+          onValueChange={setValue}
+          touched={touched} errors={errors}
         />
         <InputField
           label="Engine Oil Spec"
           name="engineOilSpec"
           spec={spec}
-          handleChange={handleChange}
-          touched={touched}
+          onValueChange={setValue}
+          touched={touched} errors={errors}
         />
         <InputField
           label="Coolant Type"
           name="coolantType"
           spec={spec}
-          handleChange={handleChange}
-          touched={touched}
+          onValueChange={setValue}
+          touched={touched} errors={errors}
         />
         <InputField
           label="Annual Service Cost Estimate"
           name="annualServiceCostEstimate"
           type="number"
           spec={spec}
-          handleChange={handleChange}
-          touched={touched}
+          onValueChange={setValue}
+          touched={touched} errors={errors}
         />
       </div>
 
@@ -641,40 +688,40 @@ export default function TractorSpecForm({ spec, onChange, touched }: TractorSpec
           name="batteryCapacityKwh"
           type="number"
           spec={spec}
-          handleChange={handleChange}
-          touched={touched}
+          onValueChange={setValue}
+          touched={touched} errors={errors}
         />
         <InputField
           label="Motor Kw"
           name="motorKw"
           type="number"
           spec={spec}
-          handleChange={handleChange}
-          touched={touched}
+          onValueChange={setValue}
+          touched={touched} errors={errors}
         />
         <InputField
           label="Charging Time (Hours)"
           name="chargingTimeHours"
           type="number"
           spec={spec}
-          handleChange={handleChange}
-          touched={touched}
+          onValueChange={setValue}
+          touched={touched} errors={errors}
         />
         <InputField
           label="Range Per Charge (Km)"
           name="rangePerChargeKm"
           type="number"
           spec={spec}
-          handleChange={handleChange}
-          touched={touched}
+          onValueChange={setValue}
+          touched={touched} errors={errors}
         />
       </div>
 
       <SectionTitle title="Optional Features" />
       <div className="mb-4 grid grid-cols-1 gap-6 md:grid-cols-3">
-        <CheckboxField label="AC Cabin" name="hasAcCabin" spec={spec} handleChange={handleChange} />
-        <CheckboxField label="GPS Enabled" name="hasGps" spec={spec} handleChange={handleChange} />
-        <CheckboxField label="TPMS" name="hasTpms" spec={spec} handleChange={handleChange} />
+        <CheckboxField label="AC Cabin" name="hasAcCabin" spec={spec} onValueChange={setValue} />
+        <CheckboxField label="GPS Enabled" name="hasGps" spec={spec} onValueChange={setValue} />
+        <CheckboxField label="TPMS" name="hasTpms" spec={spec} onValueChange={setValue} />
       </div>
       <div className="mb-8 grid grid-cols-1 gap-6 md:grid-cols-2">
         <InputField
@@ -682,8 +729,8 @@ export default function TractorSpecForm({ spec, onChange, touched }: TractorSpec
           name="connectivity"
           placeholder="e.g. Bluetooth, App-connected"
           spec={spec}
-          handleChange={handleChange}
-          touched={touched}
+          onValueChange={setValue}
+          touched={touched} errors={errors}
         />
         <SelectField
           label="Digital Display"
@@ -693,8 +740,8 @@ export default function TractorSpecForm({ spec, onChange, touched }: TractorSpec
             'ANALOG / DIGITAL',
           ]}
           spec={spec}
-          handleChange={handleChange}
-          touched={touched}
+          onValueChange={setValue}
+          touched={touched} errors={errors}
         />
       </div>
     </div>
