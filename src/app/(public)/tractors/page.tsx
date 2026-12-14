@@ -426,7 +426,7 @@ function TractorsListingContent() {
 
           <div className="relative z-10 flex flex-col items-center gap-4 sm:gap-6 md:flex-row md:items-start">
             {/* Brand Logo Box */}
-            <div className="group relative flex h-20 w-20 sm:h-28 sm:w-28 shrink-0 items-center justify-center overflow-hidden rounded-2xl md:rounded-[2rem] border border-black/10 dark:border-white/10 bg-white/95 dark:bg-[#151c17] p-3 sm:p-4 shadow-md md:h-40 md:w-40">
+            <div className="group relative flex h-20 w-20 sm:h-28 sm:w-28 shrink-0 items-center justify-center overflow-hidden rounded-2xl md:rounded-[2rem] border border-black/10 dark:border-white/10 bg-background p-3 sm:p-4 shadow-md md:h-40 md:w-40">
               {activeBrandDetails.logoUrl ? (
                 <img
                   src={activeBrandDetails.logoUrl}
@@ -664,7 +664,7 @@ function TractorsListingContent() {
                         }`}
                     >
                       {family.logoUrl && (
-                        <img src={family.logoUrl} alt="" className="h-4 w-4 object-contain rounded-full bg-white/80" />
+                        <img src={family.logoUrl} alt="" className="h-4 w-4 object-contain rounded-full bg-background" />
                       )}
                       <span>{family.name}</span>
                       {family.tractorCount !== undefined && family.tractorCount > 0 && (
@@ -1503,7 +1503,7 @@ function TractorsListingContent() {
                       className="group relative flex flex-col gap-6 overflow-hidden rounded-[2.25rem] border border-black/8 dark:border-white/10 bg-white/90 dark:bg-[#121814]/90 p-6 shadow-sm backdrop-blur-md transition-all duration-300 hover:-translate-y-1 hover:border-[var(--color-brand-green)]/40 hover:shadow-xl sm:flex-row"
                     >
                       {/* Image Box */}
-                      <div className="group/img relative flex h-52 w-full shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-black/5 dark:border-white/5 bg-white dark:bg-white sm:w-72">
+                      <div className="group/img relative flex h-52 w-full shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-black/5 dark:border-white/5 bg-background sm:w-72">
                         {tractor.brand?.name && (
                           <div className="absolute top-3 left-3 z-10 rounded-full border border-black/5 dark:border-white/10 bg-white/95 dark:bg-black/80 px-2.5 py-0.5 text-[10px] font-black tracking-wider text-[var(--color-brand-green)] uppercase shadow-xs backdrop-blur-md">
                             {tractor.brand.name}
@@ -1604,7 +1604,7 @@ function TractorsListingContent() {
                     className="group relative flex flex-col overflow-hidden rounded-[2.25rem] border border-black/8 dark:border-white/10 bg-white/90 dark:bg-[#121814]/90 p-5 shadow-sm backdrop-blur-md transition-all duration-300 hover:-translate-y-1.5 hover:border-[var(--color-brand-green)]/40 hover:shadow-2xl hover:shadow-[var(--color-brand-green)]/10"
                   >
                     {/* Image Area */}
-                    <div className="group/img relative mb-4 flex h-52 w-full items-center justify-center overflow-hidden rounded-2xl border border-black/5 dark:border-white/5 bg-white dark:bg-white">
+                    <div className="group/img relative mb-4 flex h-52 w-full items-center justify-center overflow-hidden rounded-2xl border border-black/5 dark:border-white/5 bg-background">
                       {/* Floating Brand Badge */}
                       {tractor.brand?.name && (
                         <div className="absolute top-3 left-3 z-10 rounded-full border border-black/5 dark:border-white/10 bg-white/95 dark:bg-black/80 px-2.5 py-0.5 text-[10px] font-black tracking-wider text-[var(--color-brand-green)] uppercase shadow-xs backdrop-blur-md">
