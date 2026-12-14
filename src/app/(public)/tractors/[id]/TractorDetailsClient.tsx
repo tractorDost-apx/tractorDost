@@ -653,7 +653,7 @@ function TractorDetailsView({
             <div className="flex flex-col md:flex-row gap-3 sm:gap-4 items-stretch">
               {/* LEFT: Main Tractor Image Viewport (Refined & more compact) */}
               <div className="flex flex-col gap-2.5 flex-1 md:w-[58%] lg:w-[60%] min-w-0">
-                <div className="group relative flex h-[210px] sm:h-[270px] md:h-[320px] lg:h-[340px] w-full items-center justify-center overflow-hidden rounded-xl sm:rounded-2xl border border-[var(--border-subtle)] bg-white dark:bg-white">
+                <div className="group relative flex h-[210px] sm:h-[270px] md:h-[320px] lg:h-[340px] w-full items-center justify-center overflow-hidden rounded-xl sm:rounded-2xl border border-[var(--border-subtle)] bg-background">
                   {/* Top-Right Gallery Actions (Share & Video) */}
                   <div className="absolute top-2.5 right-2.5 z-20 flex items-center gap-1.5" ref={shareDropdownRef}>
                     {tractor.videoUrl && (
@@ -819,7 +819,7 @@ function TractorDetailsView({
                         key={idx}
                         type="button"
                         onClick={() => setActiveMediaIndex(idx)}
-                        className={`relative h-12 w-12 sm:h-14 sm:w-14 shrink-0 overflow-hidden rounded-xl border-2 bg-white dark:bg-white transition-all cursor-pointer ${
+                        className={`relative h-12 w-12 sm:h-14 sm:w-14 shrink-0 overflow-hidden rounded-xl border-2 bg-background transition-all cursor-pointer ${
                           activeMediaIndex === idx
                             ? 'border-[var(--color-brand-green)] shadow-md ring-2 ring-[var(--color-brand-green)]/20 scale-95'
                             : 'border-[var(--border-subtle)] hover:border-[var(--color-brand-green)]/50 opacity-75 hover:opacity-100'
@@ -1535,7 +1535,7 @@ function TractorDetailsView({
                         href={`/compare?ids=${tractor.id},${competitor.id}`}
                         className="bg-background group flex items-center gap-3 rounded-xl border border-[var(--border-subtle)] p-2.5 transition-all hover:border-[var(--color-brand-orange)]/40 hover:shadow-md"
                       >
-                        <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-white dark:bg-white p-1">
+                        <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-background p-1">
                           {compImage ? (
                             <img
                               src={compImage}
@@ -1967,7 +1967,7 @@ function TractorDetailsView({
                       className="group flex items-center justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-foreground/[0.02] p-2.5 transition-all hover:border-[var(--color-brand-orange)]/40 hover:bg-foreground/[0.04] hover:shadow-md cursor-pointer"
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-white dark:bg-white p-1">
+                        <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-background p-1">
                           {compImage ? (
                             <img
                               src={compImage}
@@ -2224,7 +2224,7 @@ function TractorDetailsView({
                   href={`/tractors/${st.slug || st.id}`}
                   className="spatial-card group bg-background relative flex cursor-pointer flex-col overflow-hidden rounded-[1.75rem] p-3.5 transition-all duration-300 hover:-translate-y-1 hover:border-[var(--color-brand-green)]/30 hover:shadow-lg w-[240px] shrink-0 snap-start md:w-auto"
                 >
-                  <div className="group/img relative mb-2.5 flex h-32 sm:h-40 w-full items-center justify-center overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-white dark:bg-white p-2">
+                  <div className="group/img relative mb-2.5 flex h-32 sm:h-40 w-full items-center justify-center overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-background p-2">
                     {stPrimaryImage ? (
                       <img
                         src={stPrimaryImage}
