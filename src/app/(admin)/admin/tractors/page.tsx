@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   tractorAPI,
   Tractor,
@@ -45,6 +45,10 @@ const getCleanModelTitle = (brandName?: string | null, modelName?: string | null
   return `${b} ${m}`;
 };
 
+const LISTING_PATH = '/admin/tractors';
+// Scroll position saved when leaving the listing for an edit page, restored on return.
+const LISTING_SCROLL_KEY = 'admin-tractors-listing-scroll-y';
+
 export default function TractorsPage() {
   const [tractors, setTractors] = useState<Tractor[]>([]);
   const [loading, setLoading] = useState(true);
@@ -82,6 +86,58 @@ export default function TractorsPage() {
 
   // Track which tractor is selected for the details popup modal
   const [selectedTractor, setSelectedTractor] = useState<Tractor | null>(null);
+
+  // Listing state lives in the URL query string so it survives the edit round-trip.
+  // Nothing is fetched or written back until the URL has been read on mount.
+  const [listingReady, setListingReady] = useState(false);
+  const pendingScrollRef = useRef<number | null>(null);
+
+  // Restore filters, page and page size from the URL on mount.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const get = (key: string) => params.get(key) ?? '';
+
+    const pageParam = Number(params.get('page'));
+    const limitParam = Number(params.get('limit'));
+    const activeParam = get('active');
+    const brand = get('brand');
+    const hp = get('hp') || 'all';
+    const price = get('price') || 'all';
+    const fuel = get('fuel');
+    const drive = get('drive');
+    const status = get('status');
+    const active = activeParam === 'true' || activeParam === 'false' ? activeParam : 'all';
+
+    if (Number.isInteger(pageParam) && pageParam > 0) setPage(pageParam);
+    if ([10, 20, 50, 100].includes(limitParam)) setLimit(limitParam);
+
+    setSearch(get('q'));
+    setSelectedBrandId(brand);
+    setSelectedFamilyId(brand ? get('family') : '');
+    setLaunchStatusFilter(status);
+    setFuelTypeFilter(fuel);
+    setDriveTypeFilter(drive);
+    setStatusFilter(active);
+    setHpPreset(hp);
+    setCustomHpMin(get('hpMin'));
+    setCustomHpMax(get('hpMax'));
+    setPricePreset(price);
+    setCustomPriceMin(get('priceMin'));
+    setCustomPriceMax(get('priceMax'));
+
+    // Open the advanced panel if any of its filters are in use.
+    if (fuel || drive || active !== 'all' || hp !== 'all' || price !== 'all') {
+      setShowAdvancedFilters(true);
+    }
+
+    const savedScroll = sessionStorage.getItem(LISTING_SCROLL_KEY);
+    if (savedScroll !== null) {
+      sessionStorage.removeItem(LISTING_SCROLL_KEY);
+      pendingScrollRef.current = Number(savedScroll) || 0;
+    }
+
+    setListingReady(true);
+  }, []);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -122,9 +178,10 @@ export default function TractorsPage() {
 
   // Fetch families when a brand is selected
   useEffect(() => {
+    // Family is cleared by the brand change handlers, not here, so a family restored
+    // from the URL on mount is not wiped out.
     if (!selectedBrandId) {
       setFamilies([]);
-      setSelectedFamilyId('');
       return;
     }
 
@@ -243,12 +300,15 @@ export default function TractorsPage() {
   };
 
   useEffect(() => {
+    if (!listingReady) return;
+
     const delayDebounceFn = setTimeout(() => {
       fetchTractors();
     }, 400);
 
     return () => clearTimeout(delayDebounceFn);
   }, [
+    listingReady,
     search,
     selectedBrandId,
     selectedFamilyId,
@@ -279,6 +339,59 @@ export default function TractorsPage() {
   ].filter(Boolean).length;
 
   const hasActiveFilters = activeFiltersCount > 0;
+
+  // Current listing state as a query string; only non-default values are written.
+  const buildListingQuery = () => {
+    const params = new URLSearchParams();
+    const set = (key: string, value: string | number | undefined) => {
+      if (value !== undefined && String(value) !== '') params.set(key, String(value));
+    };
+
+    set('page', page > 1 ? page : undefined);
+    set('limit', limit !== 10 ? limit : undefined);
+    set('q', search.trim());
+    set('brand', selectedBrandId);
+    set('family', selectedBrandId ? selectedFamilyId : '');
+    set('status', launchStatusFilter);
+    set('fuel', fuelTypeFilter);
+    set('drive', driveTypeFilter);
+    set('active', statusFilter !== 'all' ? statusFilter : '');
+    set('hp', hpPreset !== 'all' ? hpPreset : '');
+    if (hpPreset === 'custom') {
+      set('hpMin', customHpMin);
+      set('hpMax', customHpMax);
+    }
+    set('price', pricePreset !== 'all' ? pricePreset : '');
+    if (pricePreset === 'custom') {
+      set('priceMin', customPriceMin);
+      set('priceMax', customPriceMax);
+    }
+
+    return params.toString();
+  };
+
+  const listingQuery = buildListingQuery();
+  const listingPath = listingQuery ? `${LISTING_PATH}?${listingQuery}` : LISTING_PATH;
+
+  // Keep the URL in step with the filters so refresh and browser back restore them.
+  useEffect(() => {
+    if (!listingReady) return;
+    window.history.replaceState(window.history.state, '', listingPath);
+  }, [listingReady, listingPath]);
+
+  // Restore the saved scroll position once the first listing has loaded.
+  useEffect(() => {
+    if (loading || pendingScrollRef.current === null) return;
+    window.scrollTo(0, pendingScrollRef.current);
+    pendingScrollRef.current = null;
+  }, [loading]);
+
+  const rememberScrollForReturn = () => {
+    sessionStorage.setItem(LISTING_SCROLL_KEY, String(window.scrollY));
+  };
+
+  const editHref = (id: number) =>
+    `${LISTING_PATH}/${id}?returnTo=${encodeURIComponent(listingPath)}`;
 
   const resetFilters = () => {
     setSearch('');
@@ -1009,8 +1122,11 @@ export default function TractorsPage() {
                             <Eye size={16} />
                           </button>
                           <Link
-                            href={`/admin/tractors/${tractor.id}`}
-                            onClick={(e) => e.stopPropagation()}
+                            href={editHref(tractor.id)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              rememberScrollForReturn();
+                            }}
                             className="text-foreground/70 rounded-xl p-2 transition-colors hover:bg-[var(--color-brand-orange)]/10 hover:text-[var(--color-brand-orange)]"
                             title="Edit Tractor"
                           >
@@ -1350,7 +1466,8 @@ export default function TractorsPage() {
                   Close
                 </button>
                 <Link
-                  href={`/admin/tractors/${selectedTractor.id}`}
+                  href={editHref(selectedTractor.id)}
+                  onClick={rememberScrollForReturn}
                   className="flex items-center gap-2 rounded-xl bg-[var(--color-brand-green)] px-5 py-2 text-xs font-black tracking-wider text-white uppercase shadow-md transition-all hover:bg-[var(--color-brand-orange)]"
                 >
                   <Edit2 size={14} /> Edit Full Profile

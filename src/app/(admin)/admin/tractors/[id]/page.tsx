@@ -7,11 +7,21 @@ import { tractorAPI, Tractor } from '@/lib/api/tractors';
 import { TractorLoader } from '@/components/ui/TractorLoader';
 import { toast } from '@/components/ui/toast';
 
+const LISTING_PATH = '/admin/tractors';
+
+// Only allow returning to the tractor listing, so the param cannot redirect the admin elsewhere.
+const getSafeReturnPath = (value: string | null | undefined): string => {
+  if (!value) return LISTING_PATH;
+  const isListing = value === LISTING_PATH || value.startsWith(`${LISTING_PATH}?`);
+  return isListing ? value : LISTING_PATH;
+};
+
 export default function EditTractorPage() {
   const params = useParams();
   const searchParams = useSearchParams();
   const id = params?.id ? parseInt(params.id as string) : null;
   const initialTab = searchParams?.get('tab') || 'basic';
+  const returnTo = getSafeReturnPath(searchParams?.get('returnTo'));
 
   const [tractor, setTractor] = useState<Tractor | null>(null);
   const [loading, setLoading] = useState(true);
@@ -66,7 +76,12 @@ export default function EditTractorPage() {
         </p>
       </div>
 
-      <TractorForm isEdit={true} initialData={tractor} initialTab={initialTab} />
+      <TractorForm
+        isEdit={true}
+        initialData={tractor}
+        initialTab={initialTab}
+        returnTo={returnTo}
+      />
     </div>
   );
 }

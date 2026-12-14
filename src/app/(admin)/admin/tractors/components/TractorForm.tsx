@@ -42,6 +42,8 @@ interface TractorFormProps {
   initialData?: Tractor;
   isEdit?: boolean;
   initialTab?: string;
+  /** Listing path (with its query string) to return to after save or cancel. */
+  returnTo?: string;
 }
 
 const TABS = [
@@ -56,6 +58,7 @@ export default function TractorForm({
   initialData,
   isEdit = false,
   initialTab = 'basic',
+  returnTo = '/admin/tractors',
 }: TractorFormProps) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState(initialTab);
@@ -310,7 +313,7 @@ export default function TractorForm({
         }
 
         toast.success(isEdit ? 'Tractor updated successfully!' : 'Tractor created successfully!');
-        router.push('/admin/tractors');
+        router.push(returnTo);
       }
     } catch (error: any) {
       console.error('Failed to save tractor', error);
@@ -360,7 +363,7 @@ export default function TractorForm({
 
           <button
             type="button"
-            onClick={() => router.push('/admin/tractors')}
+            onClick={() => router.push(returnTo)}
             className="bg-foreground/5 hover:bg-foreground/10 text-foreground flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 font-bold transition-all"
           >
             <X size={18} />
