@@ -258,18 +258,6 @@ export default function TractorForm({
           .filter(Boolean);
       }
 
-      if (!sanitizedData.brandId) {
-        toast.warning('Please select a valid brand.');
-        setLoading(false);
-        return;
-      }
-
-      if (!sanitizedData.categoryIds || sanitizedData.categoryIds.length === 0) {
-        toast.warning('Please select at least one category.');
-        setLoading(false);
-        return;
-      }
-
       let res;
       let tractorId = initialData?.id;
       if (isEdit && tractorId) {
@@ -388,14 +376,11 @@ export default function TractorForm({
           {activeTab === 'basic' && (
             <div className="animate-fade-in flex flex-col gap-6">
               <h2 className="text-foreground mb-2 text-2xl font-black">Basic Information</h2>
-              <p className="text-muted mb-2 text-xs">
-                Fields marked with <span className="font-bold text-red-500">*</span> are mandatory.
-              </p>
 
               <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
                 <div className="flex flex-col gap-1.5">
                   <label className="text-muted text-xs font-bold tracking-wider uppercase">
-                    Brand Name <span className="text-red-500">*</span>
+                    Brand Name
                   </label>
                   <select
                     name="brandId"
@@ -410,7 +395,6 @@ export default function TractorForm({
                       }));
                     }}
                     onBlur={() => markTouched('brandId')}
-                    required
                     className={`${baseInputClass} ${fieldClass('brandId')} appearance-none`}
                   >
                     <option value={0} className="bg-background text-foreground">
@@ -456,7 +440,7 @@ export default function TractorForm({
 
                 <div className="flex flex-col gap-1.5">
                   <label className="text-muted text-xs font-bold tracking-wider uppercase">
-                    Categories <span className="text-red-500">*</span>
+                    Categories
                   </label>
                   <div
                     className={`mt-1 flex flex-wrap gap-2 rounded-xl p-2 ${validationErrors.categoryIds ? 'ring-1 ring-red-500/50' : ''}`}
@@ -501,7 +485,7 @@ export default function TractorForm({
 
                 <div className="flex flex-col gap-1.5">
                   <label className="text-muted text-xs font-bold tracking-wider uppercase">
-                    Model Name <span className="text-red-500">*</span>
+                    Model Name
                   </label>
                   <input
                     type="text"
@@ -509,7 +493,6 @@ export default function TractorForm({
                     value={formData.modelName}
                     onChange={handleChange}
                     onBlur={() => markTouched('modelName')}
-                    required
                     placeholder="e.g. YUVO TECH+ 575"
                     className={`${baseInputClass} ${fieldClass('modelName')}`}
                   />
@@ -522,7 +505,7 @@ export default function TractorForm({
 
                 <div className="flex flex-col gap-1.5">
                   <label className="text-muted text-xs font-bold tracking-wider uppercase">
-                    Slug <span className="text-red-500">*</span>
+                    Slug
                   </label>
                   <input
                     type="text"
@@ -530,7 +513,6 @@ export default function TractorForm({
                     value={formData.slug}
                     onChange={handleChange}
                     onBlur={() => markTouched('slug')}
-                    required
                     className={`${baseInputClass} ${fieldClass('slug')}`}
                   />
                   {validationErrors.slug && (
@@ -581,7 +563,7 @@ export default function TractorForm({
 
                 <div className="flex flex-col gap-2">
                   <label className="text-muted text-xs font-bold tracking-wider uppercase">
-                    Drive Type <span className="text-red-500">*</span>
+                    Drive Type
                   </label>
                   <select
                     name="driveType"

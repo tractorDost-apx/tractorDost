@@ -116,21 +116,7 @@ const SPEC_TEXT_MAX: Partial<Record<keyof TractorSpec, number>> = {
 
 export const specTextMax = (name: keyof TractorSpec): number => SPEC_TEXT_MAX[name] ?? 200;
 
-/** Fields the backend requires before a spec record can be saved. Shown with * in the form. */
-export const SPEC_MANDATORY_LABELS: Partial<Record<keyof TractorSpec, string>> = {
-  cylinders: 'Cylinders',
-  liftingCapacityKg: 'Lifting Capacity (Kg)',
-  brakeType: 'Brake Type',
-};
-
 export type SpecErrors = Partial<Record<keyof TractorSpec, string>>;
-
-/** True when the user has entered any spec value; the spec is then saved and mandatory fields apply. */
-export function hasSpecData(spec: Partial<TractorSpec> | null | undefined): boolean {
-  return Object.entries(spec ?? {}).some(
-    ([key, value]) => key !== 'id' && key !== 'tractorId' && !isBlank(value)
-  );
-}
 
 const humanize = (key: string) =>
   key.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase());
@@ -148,16 +134,6 @@ export function validateTractorSpec(
   ][]) {
     const error = numericFieldError(rule, values[key]);
     if (error) errors[key] = error;
-  }
-
-  // Mandatory fields only apply once spec data is being saved.
-  if (hasSpecData(values)) {
-    for (const [key, label] of Object.entries(SPEC_MANDATORY_LABELS) as [
-      keyof TractorSpec,
-      string,
-    ][]) {
-      if (isBlank(values[key])) errors[key] = `${label} is required`;
-    }
   }
 
   for (const [key, value] of Object.entries(values) as [keyof TractorSpec, unknown][]) {
@@ -248,16 +224,12 @@ export function validateTractorBasics(values: TractorBasicsInput): TractorFormEr
   const slug = values.slug?.trim() ?? '';
   const videoUrl = values.videoUrl?.trim() ?? '';
 
-  if (!values.brandId) errors.brandId = 'Brand is required';
+  // Nothing here is mandatory: empty values are allowed (the backend generates a slug when none is
+  // given). Length and format checks still apply to whatever is entered.
+  if (modelName.length > 150) errors.modelName = 'Model name must be at most 150 characters';
 
-  if (!modelName) errors.modelName = 'Model Name is required';
-  else if (modelName.length > 150) errors.modelName = 'Model name must be at most 150 characters';
-
-  if (!slug) errors.slug = 'Slug is required';
-  else if (slug.length > 160) errors.slug = 'Slug must be at most 160 characters';
-  else if (!/[a-z0-9]/i.test(slug)) errors.slug = 'Slug must contain letters or numbers';
-
-  if (!values.categoryIds?.length) errors.categoryIds = 'Select at least one category';
+  if (slug.length > 160) errors.slug = 'Slug must be at most 160 characters';
+  else if (slug && !/[a-z0-9]/i.test(slug)) errors.slug = 'Slug must contain letters or numbers';
 
   const hpError = numericFieldError(HP_RULE, values.hp);
   if (hpError) errors.hp = hpError;

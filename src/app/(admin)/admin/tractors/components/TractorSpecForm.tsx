@@ -15,7 +15,6 @@ import {
 } from '@/lib/api/tractors';
 import NumberStepper from '@/components/ui/NumberStepper';
 import {
-  SPEC_MANDATORY_LABELS,
   SPEC_NUMBER_RULES,
   SpecErrors,
   specTextMax,
@@ -36,7 +35,6 @@ interface FieldProps {
   name: keyof TractorSpec;
   spec: Partial<TractorSpec>;
   onValueChange: ValueHandler;
-  required?: boolean;
   touched?: Record<string, boolean>;
   errors?: SpecErrors;
 }
@@ -47,10 +45,9 @@ const SectionTitle = ({ title }: { title: string }) => (
   </h3>
 );
 
-const FieldLabel = ({ label, required }: { label: string; required: boolean }) => (
+const FieldLabel = ({ label }: { label: string }) => (
   <label className="text-foreground/60 flex items-center text-[11px] font-extrabold tracking-wider uppercase">
     {label}
-    {required && <span className="ml-1 text-red-500">*</span>}
   </label>
 );
 
@@ -65,19 +62,17 @@ const InputField = ({
   type = 'text',
   spec,
   onValueChange,
-  required,
   touched,
   errors,
   placeholder,
 }: FieldProps & { type?: 'text' | 'number'; placeholder?: string }) => {
   const value = spec[name] as string | number | null | undefined;
   const error = touched?.[`spec_${name}`] ? errors?.[name] : undefined;
-  const isRequired = !!required || name in SPEC_MANDATORY_LABELS;
   const rule = SPEC_NUMBER_RULES[name];
 
   return (
     <div className="flex w-full flex-col gap-1.5">
-      <FieldLabel label={label} required={isRequired} />
+      <FieldLabel label={label} />
       {type === 'number' && rule ? (
         <NumberStepper
           name={name}
@@ -126,18 +121,16 @@ const SelectField = ({
   options,
   spec,
   onValueChange,
-  required,
   touched,
   errors,
 }: FieldProps & { options: readonly string[] }) => {
   const value = spec[name] as string | null | undefined;
   const selectOptions = Array.from(new Set([...options, ...(value ? [String(value)] : [])]));
   const error = touched?.[`spec_${name}`] ? errors?.[name] : undefined;
-  const isRequired = !!required || name in SPEC_MANDATORY_LABELS;
 
   return (
     <div className="flex w-full flex-col gap-1.5">
-      <FieldLabel label={label} required={isRequired} />
+      <FieldLabel label={label} />
       <select
         name={name}
         value={value || ''}
@@ -190,9 +183,6 @@ export default function TractorSpecForm({ spec, onChange, touched, errors }: Tra
   return (
     <div className="animate-fade-in flex flex-col gap-2">
       <h2 className="text-foreground mb-2 text-2xl font-black">Technical Specifications</h2>
-      <p className="text-muted mb-4 text-xs">
-        Fields marked with <span className="font-bold text-red-500">*</span> are mandatory.
-      </p>
 
       <SectionTitle title="Engine Details" />
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -210,7 +200,6 @@ export default function TractorSpecForm({ spec, onChange, touched, errors }: Tra
           type="number"
           spec={spec}
           onValueChange={setValue}
-          required
           touched={touched} errors={errors}
         />
         <InputField
@@ -399,7 +388,6 @@ export default function TractorSpecForm({ spec, onChange, touched, errors }: Tra
           type="number"
           spec={spec}
           onValueChange={setValue}
-          required
           touched={touched} errors={errors}
         />
         <InputField
