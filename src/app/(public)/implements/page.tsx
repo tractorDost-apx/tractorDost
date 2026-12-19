@@ -23,7 +23,7 @@ import {
   RotateCcw,
   Check,
 } from 'lucide-react';
-import { implementAPI, Implement } from '@/lib/api/implements';
+import { implementAPI, Implement, getImplementCoverUrl } from '@/lib/api/implements';
 import { equipmentBrandAPI, EquipmentBrand } from '@/lib/api/equipmentBrands';
 import { implementCategoryAPI, ImplementCategory } from '@/lib/api/implementCategories';
 import { implementFamilyAPI, ImplementFamily } from '@/lib/api/implementFamilies';
@@ -1405,7 +1405,7 @@ function ImplementsListingContent() {
             }`}
           >
             {implementsList.map((item) => {
-              const primaryImage = item.videoThumbnailUrl || item.brand?.logoUrl || null;
+              const primaryImage = getImplementCoverUrl(item);
               const priceFormatted = formatPrice(item.priceMin, item.priceMax);
 
               if (viewMode === 'list') {

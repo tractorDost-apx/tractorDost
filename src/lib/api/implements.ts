@@ -5,6 +5,14 @@ import { EquipmentBrand } from './equipmentBrands';
 import { ImplementCategory } from './implementCategories';
 import { detailAccessHeaders } from '@/lib/utils/detail-access';
 
+/** One gallery image of an implement. The first image (lowest sortOrder) is the cover. */
+export interface ImplementImage {
+  id: number;
+  url: string;
+  altText: string | null;
+  sortOrder: number;
+}
+
 /** Fields returned before the detail page is unlocked (card fields plus SEO text) */
 export interface ImplementTeaser {
   id: number;
@@ -24,6 +32,7 @@ export interface ImplementTeaser {
   brand: { id: number; name: string; slug: string; logoUrl?: string | null } | null;
   family?: { id: number; name: string; slug: string } | null;
   isActive: boolean;
+  images: ImplementImage[];
   seoTitle: string | null;
   seoDescription: string | null;
 }
@@ -93,6 +102,19 @@ export interface Implement {
   brand?: EquipmentBrand;
   family?: ImplementFamilySummary | null;
   compatibleTractors?: any[];
+  images?: ImplementImage[];
+}
+
+/**
+ * Picture for an implement card: the cover gallery image first, then the video thumbnail,
+ * then the brand logo. Returns null when none of them is set.
+ */
+export function getImplementCoverUrl(item: {
+  images?: ImplementImage[] | null;
+  videoThumbnailUrl?: string | null;
+  brand?: { logoUrl?: string | null } | null;
+}): string | null {
+  return item.images?.[0]?.url || item.videoThumbnailUrl || item.brand?.logoUrl || null;
 }
 
 export interface PaginatedResponse<T> {

@@ -512,8 +512,16 @@ export default function ImplementsPage() {
                   <tr key={item.id} className="hover:bg-foreground/5 transition-colors">
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-3">
-                        <div className="bg-foreground/5 border-[var(--border-subtle)] flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border">
-                          <Wrench size={20} className="text-muted" />
+                        {/* Cover image (first gallery image, else the video thumbnail); empty box when there is none */}
+                        <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-white">
+                          {item.images?.[0]?.url || item.videoThumbnailUrl ? (
+                            <img
+                              src={item.images?.[0]?.url || item.videoThumbnailUrl || ''}
+                              alt={item.modelName}
+                              loading="lazy"
+                              className="h-full w-full object-contain p-1"
+                            />
+                          ) : null}
                         </div>
                         <div>
                           <div className="text-foreground text-base font-bold">

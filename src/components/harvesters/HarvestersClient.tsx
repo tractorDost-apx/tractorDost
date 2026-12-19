@@ -16,7 +16,7 @@ import {
   SlidersHorizontal,
   X,
 } from 'lucide-react';
-import { implementAPI, Implement } from '@/lib/api/implements';
+import { implementAPI, Implement, getImplementCoverUrl } from '@/lib/api/implements';
 import { leadAPI } from '@/lib/api/leads';
 import { TractorLoader } from '@/components/ui/TractorLoader';
 
@@ -176,7 +176,7 @@ export function HarvestersClient({ initialType }: { initialType?: string }) {
               priceMinLakh: imp.priceMin ? imp.priceMin / 100000 : 15,
               priceMaxLakh: imp.priceMax ? imp.priceMax / 100000 : 25,
               crops: ['Wheat', 'Paddy', 'Soybean'],
-              imageUrl: imp.videoThumbnailUrl || CURATED_HARVESTERS[0].imageUrl,
+              imageUrl: getImplementCoverUrl(imp) || CURATED_HARVESTERS[0].imageUrl,
               description: imp.description || 'Heavy-duty agricultural combine harvester.',
             }));
             setHarvesters(mapped);

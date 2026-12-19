@@ -12,7 +12,7 @@ import {
   Wrench,
 } from 'lucide-react';
 import { tractorAPI, Tractor as TractorModel, LaunchStatus, GetTractorsParams } from '@/lib/api/tractors';
-import { implementAPI, Implement } from '@/lib/api/implements';
+import { implementAPI, Implement, getImplementCoverUrl } from '@/lib/api/implements';
 import { brandAPI, Brand } from '@/lib/api/brands';
 import { compareAPI, CompareFrequencyRecord } from '@/lib/api/compare';
 import { cmsAPI, ContentPost } from '@/lib/api/cms';
@@ -1232,7 +1232,7 @@ function FarmEquipmentCarousel({ implementsList, loading }: FarmEquipmentCarouse
             />
           ))
           : implementsList.map((item) => {
-            const primaryImage = item.videoThumbnailUrl || item.brand?.logoUrl || null;
+            const primaryImage = getImplementCoverUrl(item);
             return (
               <Link
                 key={item.id}

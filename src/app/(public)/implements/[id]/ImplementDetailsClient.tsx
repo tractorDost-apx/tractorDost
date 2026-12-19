@@ -22,7 +22,7 @@ import {
   Zap,
   Settings,
 } from 'lucide-react';
-import { Implement, ImplementTeaser, implementAPI } from '@/lib/api/implements';
+import { Implement, ImplementTeaser, implementAPI, getImplementCoverUrl } from '@/lib/api/implements';
 import ImplementFamilyPopover from '@/components/implements/ImplementFamilyPopover';
 import { formatImplementFamilyName } from '@/lib/utils/implement-family-format';
 import { useDetailAccess } from '@/hooks/leads/use-detail-access';
@@ -196,6 +196,7 @@ function ImplementDetailsView({
   similarImplements?: Implement[];
 }) {
   const [activeMediaTab, setActiveMediaTab] = useState<'image' | 'video'>('image');
+  const [selectedImageIndex, setSelectedImageIndex] = useState(0);
 
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
@@ -239,7 +240,10 @@ function ImplementDetailsView({
   };
 
   const priceFormatted = formatPrice(implement.priceMin, implement.priceMax);
-  const primaryMediaUrl = implement.videoThumbnailUrl || implement.brand?.logoUrl || null;
+  // Gallery images (cover first). The main box shows the selected one, or the cover if the index is out of range.
+  const galleryUrls = (implement.images ?? []).map((image) => image.url);
+  const primaryMediaUrl = getImplementCoverUrl(implement);
+  const mainImageUrl = galleryUrls[selectedImageIndex] ?? primaryMediaUrl;
   const hpDisplay = getHpDisplay(implement);
   const widthDisplay = getWidthDisplay(implement);
 
@@ -345,9 +349,9 @@ function ImplementDetailsView({
                     Open Video in New Tab
                   </a>
                 </div>
-              ) : primaryMediaUrl ? (
+              ) : mainImageUrl ? (
                 <img
-                  src={primaryMediaUrl}
+                  src={mainImageUrl}
                   alt={implement.modelName}
                   className="relative z-0 h-full w-full object-contain transition-transform duration-500 group-hover:scale-105"
                 />
@@ -360,6 +364,32 @@ function ImplementDetailsView({
                 </div>
               )}
             </div>
+
+            {/* Gallery thumbnails: every image of this implement; click one to show it in the box above */}
+            {activeMediaTab === 'image' && galleryUrls.length > 1 && (
+              <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
+                {galleryUrls.map((url, idx) => (
+                  <button
+                    key={`${url}-${idx}`}
+                    type="button"
+                    onClick={() => setSelectedImageIndex(idx)}
+                    aria-label={`Show image ${idx + 1}`}
+                    className={`relative h-16 w-20 shrink-0 overflow-hidden rounded-xl border bg-white p-1 transition-all sm:h-20 sm:w-24 ${
+                      idx === selectedImageIndex
+                        ? 'border-[var(--color-brand-green)] ring-2 ring-[var(--color-brand-green)]/40'
+                        : 'border-[var(--border-subtle)] opacity-70 hover:opacity-100'
+                    }`}
+                  >
+                    <img
+                      src={url}
+                      alt={`${implement.modelName} ${idx + 1}`}
+                      className="h-full w-full object-contain"
+                      loading="lazy"
+                    />
+                  </button>
+                ))}
+              </div>
+            )}
 
             {/* Media Tabs / Action Bar - Edge-to-edge scrollable on mobile */}
             <div className="flex w-[calc(100%+1.5rem)] -mx-3 px-3 sm:w-full sm:mx-0 sm:px-0 items-center gap-2 sm:gap-3 overflow-x-auto no-scrollbar scroll-smooth overscroll-x-contain pb-1">
