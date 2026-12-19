@@ -10,6 +10,72 @@ import { TractorLoader } from '@/components/ui/TractorLoader';
 import Link from 'next/link';
 import { toast } from '@/components/ui/toast';
 
+type IntegerField = 'compatibleHpMin' | 'compatibleHpMax' | 'weightKg';
+type DecimalField = 'workingWidthFt' | 'priceMin' | 'priceMax';
+type NumericField = IntegerField | DecimalField;
+
+const INTEGER_FIELDS: IntegerField[] = ['compatibleHpMin', 'compatibleHpMax', 'weightKg'];
+const DECIMAL_FIELDS: DecimalField[] = ['workingWidthFt', 'priceMin', 'priceMax'];
+
+const NUMERIC_FIELD_LABELS: Record<NumericField, string> = {
+  compatibleHpMin: 'Compatible HP (min)',
+  compatibleHpMax: 'Compatible HP (max)',
+  weightKg: 'Weight (kg)',
+  workingWidthFt: 'Working width (ft)',
+  priceMin: 'Min price',
+  priceMax: 'Max price',
+};
+
+// Only digits are accepted (plus one decimal point for decimal fields). A minus sign, plus sign or exponent
+// can never be typed or pasted into these fields, so every numeric value the form sends is 0 or more.
+const INTEGER_INPUT_PATTERN = /^\d*$/;
+const DECIMAL_INPUT_PATTERN = /^\d*\.?\d*$/;
+
+const isIntegerField = (name: string): name is IntegerField =>
+  (INTEGER_FIELDS as string[]).includes(name);
+const isNumericField = (name: string): name is NumericField =>
+  isIntegerField(name) || (DECIMAL_FIELDS as string[]).includes(name);
+
+/** Stops keys that cannot start a non-negative number. The decimal point is also blocked for whole-number fields. */
+function blockInvalidNumberKeys(integer: boolean) {
+  return (e: React.KeyboardEvent<HTMLInputElement>) => {
+    const blocked = ['-', '+', 'e', 'E'];
+    if (integer) blocked.push('.', ',');
+    if (blocked.includes(e.key)) e.preventDefault();
+  };
+}
+
+/** Returns the first problem in the numeric fields, or null when they are all valid. */
+function findNumericError(data: Record<string, unknown>): string | null {
+  for (const name of [...INTEGER_FIELDS, ...DECIMAL_FIELDS]) {
+    const raw = data[name];
+    if (raw === '' || raw === null || raw === undefined) continue;
+    const text = String(raw);
+    const label = NUMERIC_FIELD_LABELS[name];
+    const pattern = isIntegerField(name) ? INTEGER_INPUT_PATTERN : DECIMAL_INPUT_PATTERN;
+    if (!pattern.test(text)) {
+      return isIntegerField(name)
+        ? `${label} must be a whole number, 0 or more.`
+        : `${label} must be 0 or more.`;
+    }
+    if (!Number.isFinite(Number(text)) || Number(text) < 0) {
+      return `${label} must be 0 or more.`;
+    }
+  }
+
+  const range: [string, string, string][] = [
+    ['compatibleHpMin', 'compatibleHpMax', 'Compatible HP min cannot be greater than max.'],
+    ['priceMin', 'priceMax', 'Min price cannot be greater than max price.'],
+  ];
+  for (const [minKey, maxKey, message] of range) {
+    const min = data[minKey];
+    const max = data[maxKey];
+    if (min === '' || max === '' || min == null || max == null) continue;
+    if (Number(min) > Number(max)) return message;
+  }
+  return null;
+}
+
 interface ImplementFormProps {
   initialData?: Implement;
   isEditing?: boolean;
@@ -84,9 +150,14 @@ export default function ImplementForm({ initialData, isEditing = false }: Implem
     const { name, value, type } = e.target;
     if (type === 'checkbox') {
       setFormData({ ...formData, [name]: (e.target as HTMLInputElement).checked });
-    } else {
-      setFormData({ ...formData, [name]: value });
+      return;
     }
+    if (isNumericField(name)) {
+      const pattern = isIntegerField(name) ? INTEGER_INPUT_PATTERN : DECIMAL_INPUT_PATTERN;
+      // Ignore the change when it is not a non-negative number (for example a pasted "-5")
+      if (!pattern.test(value)) return;
+    }
+    setFormData({ ...formData, [name]: value });
   };
 
   const handleFileChange = (
@@ -100,6 +171,12 @@ export default function ImplementForm({ initialData, isEditing = false }: Implem
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    const numericError = findNumericError(formData);
+    if (numericError) {
+      toast.error(numericError);
+      return;
+    }
     setLoading(true);
 
     try {
@@ -128,8 +205,16 @@ export default function ImplementForm({ initialData, isEditing = false }: Implem
       router.refresh();
     } catch (error: any) {
       console.error(error);
+      // Server validation errors list the field in error.error[].path; show that field's label with the message
+      const issue = Array.isArray(error?.response?.data?.error) ? error.response.data.error[0] : undefined;
+      const field = typeof issue?.path?.[0] === 'string' ? issue.path[0] : undefined;
+      const label = field && isNumericField(field) ? NUMERIC_FIELD_LABELS[field] : undefined;
       toast.error(
-        error?.response?.data?.message || 'Failed to save implement. Check console for details.'
+        issue?.message
+          ? label
+            ? `${label}: ${issue.message}`
+            : issue.message
+          : error?.response?.data?.message || 'Failed to save implement. Check console for details.'
       );
     } finally {
       setLoading(false);
@@ -246,6 +331,9 @@ export default function ImplementForm({ initialData, isEditing = false }: Implem
                 <input
                   type="number"
                   name="compatibleHpMin"
+                  min={0}
+                  step={1}
+                  onKeyDown={blockInvalidNumberKeys(true)}
                   value={formData.compatibleHpMin}
                   onChange={handleChange}
                   placeholder="Min HP"
@@ -254,6 +342,9 @@ export default function ImplementForm({ initialData, isEditing = false }: Implem
                 <input
                   type="number"
                   name="compatibleHpMax"
+                  min={0}
+                  step={1}
+                  onKeyDown={blockInvalidNumberKeys(true)}
                   value={formData.compatibleHpMax}
                   onChange={handleChange}
                   placeholder="Max HP"
@@ -268,7 +359,9 @@ export default function ImplementForm({ initialData, isEditing = false }: Implem
               </label>
               <input
                 type="number"
+                min={0}
                 step="0.01"
+                onKeyDown={blockInvalidNumberKeys(false)}
                 name="workingWidthFt"
                 value={formData.workingWidthFt}
                 onChange={handleChange}
@@ -283,6 +376,9 @@ export default function ImplementForm({ initialData, isEditing = false }: Implem
               <input
                 type="number"
                 name="weightKg"
+                min={0}
+                step={1}
+                onKeyDown={blockInvalidNumberKeys(true)}
                 value={formData.weightKg}
                 onChange={handleChange}
                 className="bg-foreground/5 text-foreground w-full rounded-xl border border-transparent px-4 py-3 text-sm font-bold focus:ring-2 focus:ring-[var(--color-brand-green)]/30 focus:outline-none"
@@ -318,6 +414,9 @@ export default function ImplementForm({ initialData, isEditing = false }: Implem
                 <input
                   type="number"
                   name="priceMin"
+                  min={0}
+                  step="0.01"
+                  onKeyDown={blockInvalidNumberKeys(false)}
                   value={formData.priceMin}
                   onChange={handleChange}
                   placeholder="Min Price"
@@ -326,6 +425,9 @@ export default function ImplementForm({ initialData, isEditing = false }: Implem
                 <input
                   type="number"
                   name="priceMax"
+                  min={0}
+                  step="0.01"
+                  onKeyDown={blockInvalidNumberKeys(false)}
                   value={formData.priceMax}
                   onChange={handleChange}
                   placeholder="Max Price"
