@@ -100,7 +100,7 @@ export default function ImplementFamilyPopover({
           {/* Popover Header */}
           <div className="flex items-start gap-3">
             {family.logoUrl ? (
-              <div className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-foreground/5 p-1">
+              <div className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--border-subtle)] implement-image-stage p-1">
                 <img
                   src={family.logoUrl}
                   alt={displayFamilyName}

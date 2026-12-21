@@ -300,7 +300,7 @@ function ImplementDetailsView({
         <div className="flex w-full flex-col gap-6 lg:gap-8 lg:w-[58%]">
           {/* MEDIA BOX */}
           <div className="spatial-panel flex flex-col gap-3 sm:gap-4 rounded-[2rem] sm:rounded-[2.5rem] p-3 sm:p-4">
-            <div className="group relative flex h-[260px] sm:h-[360px] md:h-[480px] w-full items-center justify-center overflow-hidden rounded-[1.75rem] sm:rounded-[2rem] border border-[var(--border-subtle)] bg-white dark:bg-white p-4 sm:p-6">
+            <div className="group relative flex h-[260px] sm:h-[360px] md:h-[480px] w-full items-center justify-center overflow-hidden rounded-[1.75rem] sm:rounded-[2rem] border border-[var(--border-subtle)] implement-image-stage p-4 sm:p-6">
               {/* Floating Top Right Buttons */}
               <div className="absolute top-4 right-4 z-10 flex flex-col gap-2">
                 <button
@@ -374,7 +374,7 @@ function ImplementDetailsView({
                     type="button"
                     onClick={() => setSelectedImageIndex(idx)}
                     aria-label={`Show image ${idx + 1}`}
-                    className={`relative h-16 w-20 shrink-0 overflow-hidden rounded-xl border bg-white p-1 transition-all sm:h-20 sm:w-24 ${
+                    className={`relative h-16 w-20 shrink-0 overflow-hidden rounded-xl border implement-image-stage p-1 transition-all sm:h-20 sm:w-24 ${
                       idx === selectedImageIndex
                         ? 'border-[var(--color-brand-green)] ring-2 ring-[var(--color-brand-green)]/40'
                         : 'border-[var(--border-subtle)] opacity-70 hover:opacity-100'

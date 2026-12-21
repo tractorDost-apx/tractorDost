@@ -81,6 +81,64 @@ const inputClass =
 const selectClass = `${inputClass} cursor-pointer [&>option]:bg-background`;
 const labelClass = 'text-muted mb-1.5 block text-[11px] font-black tracking-wider uppercase';
 
+/**
+ * The list is left for the edit page and comes back on a fresh mount, so the listing state is kept in
+ * sessionStorage and restored on mount. That covers saving, cancelling, the back arrow and browser back.
+ */
+const LIST_STATE_KEY = 'admin-implements-list-state';
+const PAGE_SIZE_OPTIONS = [10, 20, 50, 100];
+
+interface ListState {
+  filters: ImplementFilters;
+  page: number;
+  limit: number;
+}
+
+type TextFilterKey = Exclude<keyof ImplementFilters, 'status' | 'sortBy'>;
+
+const isStatusFilter = (value: unknown): value is StatusFilter =>
+  STATUS_OPTIONS.some((option) => option.value === value);
+const isSortOption = (value: unknown): value is SortOption =>
+  SORT_OPTIONS.some((option) => option.value === value);
+
+/** Returns the saved listing state, or null when nothing usable is saved. Each value is validated; bad ones fall back to defaults. */
+function readSavedListState(): ListState | null {
+  try {
+    const raw = window.sessionStorage.getItem(LIST_STATE_KEY);
+    if (!raw) return null;
+    const saved = JSON.parse(raw) as { filters?: unknown; page?: unknown; limit?: unknown };
+    const savedFilters = (
+      saved.filters && typeof saved.filters === 'object' ? saved.filters : {}
+    ) as Partial<Record<keyof ImplementFilters, unknown>>;
+
+    const text = (key: TextFilterKey): string =>
+      typeof savedFilters[key] === 'string' ? (savedFilters[key] as string) : DEFAULT_FILTERS[key];
+
+    const filters: ImplementFilters = {
+      search: text('search'),
+      categoryId: text('categoryId'),
+      brandId: text('brandId'),
+      familyId: text('familyId'),
+      usageType: text('usageType'),
+      status: isStatusFilter(savedFilters.status) ? savedFilters.status : '',
+      hpMin: text('hpMin'),
+      hpMax: text('hpMax'),
+      priceMin: text('priceMin'),
+      priceMax: text('priceMax'),
+      sortBy: isSortOption(savedFilters.sortBy) ? savedFilters.sortBy : 'newest',
+    };
+
+    const page =
+      typeof saved.page === 'number' && Number.isInteger(saved.page) && saved.page >= 1 ? saved.page : 1;
+    const limit =
+      typeof saved.limit === 'number' && PAGE_SIZE_OPTIONS.includes(saved.limit) ? saved.limit : 10;
+
+    return { filters, page, limit };
+  } catch {
+    return null;
+  }
+}
+
 interface FilterFieldProps {
   id: string;
   label: string;
@@ -108,6 +166,8 @@ export default function ImplementsPage() {
   const [limit, setLimit] = useState(10);
   const [totalPages, setTotalPages] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
+  /** False until the saved listing state has been restored; nothing is fetched or saved before that */
+  const [listStateReady, setListStateReady] = useState(false);
 
   const [categories, setCategories] = useState<ImplementCategory[]>([]);
   const [brands, setBrands] = useState<EquipmentBrand[]>([]);
@@ -156,14 +216,37 @@ export default function ImplementsPage() {
     }
   }, [filters, page, limit]);
 
+  // Restore the listing state the admin had before opening an edit page. Runs once on mount, before the first fetch.
+  useEffect(() => {
+    const saved = readSavedListState();
+    if (saved) {
+      setFilters(saved.filters);
+      setPage(saved.page);
+      setLimit(saved.limit);
+    }
+    setListStateReady(true);
+  }, []);
+
+  // Keep the current listing state so it can be restored when the admin comes back to this page.
+  useEffect(() => {
+    if (!listStateReady) return;
+    try {
+      const state: ListState = { filters, page, limit };
+      window.sessionStorage.setItem(LIST_STATE_KEY, JSON.stringify(state));
+    } catch {
+      // Storage unavailable (e.g. blocked): the listing still works, it just won't be restored
+    }
+  }, [listStateReady, filters, page, limit]);
+
   // Debounced so typing in the search and number inputs doesn't fire a request per keystroke.
   useEffect(() => {
+    if (!listStateReady) return;
     const delayDebounceFn = setTimeout(() => {
       fetchImplements();
     }, 350);
 
     return () => clearTimeout(delayDebounceFn);
-  }, [fetchImplements]);
+  }, [fetchImplements, listStateReady]);
 
   // Dropdown options. Categories use the flat active list; the paginated list would cap at 20.
   useEffect(() => {

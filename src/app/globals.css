@@ -420,6 +420,26 @@ body::after {
   display: block;
 }
 
+/* Stage behind product images with transparent backgrounds (implements listing + details).
+   Light stage in light theme, dark stage in dark theme, so the frame follows the theme and
+   transparent photos stay visible. The image's own alpha drives the drop-shadow, which
+   outlines light products in light theme and dark products in dark theme. */
+.implement-image-stage {
+  background: radial-gradient(circle at 50% 45%, #ffffff 0%, #f1f4ee 60%, #e4eadf 100%);
+}
+
+.dark .implement-image-stage {
+  background: radial-gradient(circle at 50% 45%, #2b362e 0%, #18201b 60%, #0d110f 100%);
+}
+
+.implement-image-stage img {
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.14));
+}
+
+.dark .implement-image-stage img {
+  filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.35)) drop-shadow(0 10px 18px rgba(0, 0, 0, 0.55));
+}
+
 /* Hide scrollbars globally */
 ::-webkit-scrollbar {
   display: none;

@@ -600,7 +600,7 @@ function ImplementsListingContent() {
 
           <div className="relative z-10 flex flex-col items-center gap-4 sm:gap-6 md:flex-row md:items-start">
             {/* Brand Logo Box */}
-            <div className="group relative flex h-20 w-20 sm:h-28 sm:w-28 shrink-0 items-center justify-center overflow-hidden rounded-2xl md:rounded-[2rem] border border-black/10 dark:border-white/10 bg-white/95 dark:bg-[#151c17] p-3 sm:p-4 shadow-md md:h-40 md:w-40">
+            <div className="group relative flex h-20 w-20 sm:h-28 sm:w-28 shrink-0 items-center justify-center overflow-hidden rounded-2xl md:rounded-[2rem] border border-black/10 dark:border-white/10 implement-image-stage p-3 sm:p-4 shadow-md md:h-40 md:w-40">
               {activeBrandDetails.logoUrl ? (
                 <img
                   src={activeBrandDetails.logoUrl}
@@ -1416,7 +1416,7 @@ function ImplementsListingContent() {
                     className="spatial-card group bg-background relative flex flex-col gap-6 overflow-hidden rounded-[2.5rem] p-6 transition-all duration-300 hover:border-[var(--color-brand-green)]/40 hover:shadow-xl sm:flex-row"
                   >
                     {/* Media Preview Box */}
-                    <div className="group/img relative flex h-48 w-full shrink-0 items-center justify-center overflow-hidden rounded-[1.5rem] border border-[var(--border-subtle)] bg-white dark:bg-white p-4 sm:w-64">
+                    <div className="group/img relative flex h-48 w-full shrink-0 items-center justify-center overflow-hidden rounded-[1.5rem] border border-[var(--border-subtle)] implement-image-stage p-4 sm:w-64">
                       {item.brand?.name && (
                         <div className="bg-background/80 text-foreground absolute top-3 left-3 z-10 rounded-full border border-[var(--border-subtle)] px-2.5 py-1 text-[9px] font-black tracking-wider uppercase backdrop-blur-md">
                           {item.brand.name}
@@ -1542,7 +1542,7 @@ function ImplementsListingContent() {
                     </div>
 
                     {/* Media Image Container */}
-                    <div className="group/img relative mb-5 flex h-48 w-full items-center justify-center overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-white dark:bg-white p-4">
+                    <div className="group/img relative mb-5 flex h-48 w-full items-center justify-center overflow-hidden rounded-2xl border border-[var(--border-subtle)] implement-image-stage p-4">
                       {primaryImage ? (
                         <img
                           src={primaryImage}
