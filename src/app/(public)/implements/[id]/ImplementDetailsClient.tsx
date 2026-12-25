@@ -257,7 +257,7 @@ function ImplementDetailsView({
           href="/implements"
           className="text-muted hover:text-foreground bg-background/50 inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] px-3.5 py-1.5 sm:px-4 sm:py-2 text-xs sm:text-sm font-bold shadow-sm backdrop-blur-md transition-colors"
         >
-          <ArrowLeft size={15} /> Back to Catalog
+          <ArrowLeft size={15} /> Back to all implement
         </Link>
 
         <nav className="text-muted hidden sm:flex items-center gap-2 text-xs font-bold">

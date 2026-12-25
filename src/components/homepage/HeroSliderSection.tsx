@@ -9,9 +9,6 @@ import {
   ChevronRight,
   ChevronLeft,
   Tractor,
-  ShieldCheck,
-  BadgePercent,
-  Sparkles,
 } from 'lucide-react';
 import { AnimatedWord } from '@/components/ui/AnimatedWord';
 import { isExternalLink, trackBannerEvent } from '@/lib/api/banners';
@@ -142,7 +139,7 @@ function SmartMatcherCard({
           </div>
           <div>
             <h3 className="text-foreground text-xs sm:text-sm font-bold tracking-tight">
-              Smart Tractor Matcher
+              Search tractor and implement
             </h3>
             <p className="text-muted text-[10px] sm:text-[11px] font-medium">Find models matching your needs</p>
           </div>
@@ -173,7 +170,7 @@ function SmartMatcherCard({
       <div className="mb-3 sm:mb-3.5 grid grid-cols-2 gap-2 sm:gap-2.5">
         <div>
           <label className="text-muted mb-1 block text-[10px] sm:text-[11px] font-bold tracking-wider uppercase">
-            Any Budget
+            Budget
           </label>
           <div className="relative">
             <select
@@ -183,7 +180,7 @@ function SmartMatcherCard({
               suppressHydrationWarning
             >
               <option value="" className="bg-background text-foreground">
-                Any Budget
+                Budget
               </option>
               <option value="under5" className="bg-background text-foreground">
                 Under 5 Lakh
@@ -203,7 +200,7 @@ function SmartMatcherCard({
 
         <div>
           <label className="text-muted mb-1 block text-[10px] sm:text-[11px] font-bold tracking-wider uppercase">
-            Any HP
+            HP
           </label>
           <div className="relative">
             <select
@@ -213,7 +210,7 @@ function SmartMatcherCard({
               suppressHydrationWarning
             >
               <option value="" className="bg-background text-foreground">
-                Any HP
+                HP
               </option>
               <option value="under30" className="bg-background text-foreground">
                 Under 30 HP
@@ -598,30 +595,6 @@ export default function HeroSliderSection({ banners = NO_BANNERS }: HeroSliderSe
                 )}
               </div>
             )}
-
-            {/* Farmer Trust Badges */}
-            <div className="mt-7 flex flex-wrap items-center gap-3 md:gap-4 pt-1">
-              <div className="flex items-center gap-2.5 rounded-full border border-white/10 bg-black/30 px-3.5 py-1.5 backdrop-blur-md">
-                <div className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--color-brand-green)]/20 text-[var(--color-brand-green)]">
-                  <ShieldCheck className="h-3.5 w-3.5" />
-                </div>
-                <span className="text-xs font-medium text-white/90">100% Verified Dealers</span>
-              </div>
-
-              <div className="flex items-center gap-2.5 rounded-full border border-white/10 bg-black/30 px-3.5 py-1.5 backdrop-blur-md">
-                <div className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--color-brand-orange)]/20 text-[var(--color-brand-orange)]">
-                  <BadgePercent className="h-3.5 w-3.5" />
-                </div>
-                <span className="text-xs font-medium text-white/90">Lowest EMI & Loans</span>
-              </div>
-
-              <div className="flex items-center gap-2.5 rounded-full border border-white/10 bg-black/30 px-3.5 py-1.5 backdrop-blur-md">
-                <div className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-400">
-                  <Sparkles className="h-3.5 w-3.5" />
-                </div>
-                <span className="text-xs font-medium text-white/90">Zero Hidden Brokerage</span>
-              </div>
-            </div>
 
             {/* Slide Navigation Controls & Progress Indicator */}
             <div className="mt-7 flex items-center gap-3">

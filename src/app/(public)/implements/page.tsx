@@ -674,7 +674,7 @@ function ImplementsListingContent() {
               <h1 className="text-foreground text-2xl font-black tracking-tight sm:text-4xl lg:text-5xl leading-tight">
                 Explore{' '}
                 <span className="bg-gradient-to-r from-[var(--color-brand-green)] via-emerald-600 to-[var(--color-brand-orange)] bg-clip-text text-transparent">
-                  Farm Implements
+                  Farm equipment Brands
                 </span>
               </h1>
 
@@ -747,23 +747,6 @@ function ImplementsListingContent() {
               </div>
             </div>
 
-            {/* Right Metric Box: Shown on Desktop, seamlessly complements layout */}
-            <div className="z-10 hidden lg:flex shrink-0 items-center gap-4 rounded-3xl border border-black/8 dark:border-white/10 bg-white/80 dark:bg-[#151c17]/90 p-5 shadow-lg backdrop-blur-md">
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--color-brand-green)]/15 text-[var(--color-brand-green)]">
-                <Wrench size={32} strokeWidth={1.8} />
-              </div>
-              <div className="flex flex-col">
-                <span className="text-3xl font-black tracking-tight text-foreground">
-                  {totalImplements}
-                </span>
-                <span className="text-muted text-[10px] font-black tracking-widest uppercase">
-                  Implements Found
-                </span>
-                <span className="mt-0.5 text-[11px] font-bold text-[var(--color-brand-green)]">
-                  ✓ Certified Machinery
-                </span>
-              </div>
-            </div>
           </div>
         </div>
       )}

@@ -164,7 +164,7 @@ export function Navbar() {
           {/* Desktop Links */}
           <div className="hidden items-center gap-1 xl:flex 2xl:gap-2">
             <NavDropdownMenu
-              label="Tractors"
+              label="New Tractors"
               pathname={pathname}
               items={[
                 { title: 'BRANDS', desc: '', href: '#brands' },
@@ -207,7 +207,7 @@ export function Navbar() {
               ]}
             />
 
-            <NavLink href="/compare" label="Compare" pathname={pathname} highlight={true} />
+            <NavLink href="/compare" label="Compare" pathname={pathname} />
 
             <NavLink href="/emi-calculator" label="EMI Calculator" pathname={pathname} />
 
@@ -1082,18 +1082,29 @@ export function Navbar() {
   );
 }
 
+/**
+ * Whether a nav href matches the current route. Exact match, or the href is a
+ * parent section of the current route (e.g. "/compare" is active on
+ * "/compare/mahindra-vs-swaraj"). "/" only matches the home page itself, and
+ * "/used-tractors" does not match "/used-tractor-valuation".
+ */
+function isRouteActive(pathname: string, href: string): boolean {
+  if (!pathname || !href.startsWith('/')) return false;
+  const current = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
+  if (href === '/') return current === '/';
+  return current === href || current.startsWith(`${href}/`);
+}
+
 function NavLink({
   href,
   label,
-  highlight = false,
   pathname,
 }: {
   href: string;
   label: string;
-  highlight?: boolean;
   pathname: string;
 }) {
-  const isActive = pathname === href;
+  const isActive = isRouteActive(pathname, href);
 
   return (
     <Link
@@ -1101,9 +1112,7 @@ function NavLink({
       className={`group relative rounded-full px-4 py-2 text-sm font-bold whitespace-nowrap transition-colors ${
         isActive
           ? 'bg-black/10 text-black dark:bg-white/15 dark:text-white'
-          : highlight
-            ? 'text-[#ba5b34] hover:bg-[#ba5b34]/10 hover:text-[#9e4622] dark:text-[#fb923c] dark:hover:bg-[#fb923c]/20 dark:hover:text-[#fdba74]'
-            : 'text-zinc-800 hover:bg-black/5 hover:text-black dark:text-zinc-200 dark:hover:bg-white/10 dark:hover:text-white'
+          : 'text-zinc-800 hover:bg-black/5 hover:text-black dark:text-zinc-200 dark:hover:bg-white/10 dark:hover:text-white'
       }`}
     >
       {label}
@@ -1145,7 +1154,7 @@ function NavDropdownMenu({
   pathname: string;
   align?: 'left' | 'center' | 'right';
 }) {
-  const isActive = items.some((item) => pathname === item.href);
+  const isActive = items.some((item) => isRouteActive(pathname, item.href));
   const [brands, setBrands] = useState<Brand[]>([]);
   const [isBrandOpen, setIsBrandOpen] = useState(true);
 
@@ -1275,7 +1284,7 @@ function NavDropdownMenu({
   }, [activeCategoryId]);
 
   useEffect(() => {
-    if (label === 'Tractors') {
+    if (label === 'New Tractors') {
       const fetchActiveBrands = async () => {
         try {
           const res = await brandAPI.getAllBrands({ isActive: 'true', limit: 100, sortBy: 'sortOrder', sortOrder: 'asc' });
@@ -1353,7 +1362,7 @@ function NavDropdownMenu({
       >
         {items.map((item, i) => {
           if (item.title === 'BRANDS') {
-            if (label === 'Tractors') {
+            if (label === 'New Tractors') {
               return (
                 <div key={i} className="group/submenu relative flex flex-col">
                   {/* Trigger Row */}

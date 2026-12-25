@@ -562,9 +562,7 @@ export default function HomePageClient({ children, banners }: HomePageClientProp
             2. FEATURED TRACTORS HORIZONTAL CAROUSEL
             ========================================= */}
         <TractorCarouselSection
-          badgeLabel="Premium Selection"
-          badgeColor="orange"
-          title="Featured Tractors"
+          title="Premium tractors"
           viewAllHref="/tractors"
           viewAllText="View All Tractors"
           tractors={featuredTractors}
@@ -895,7 +893,7 @@ export default function HomePageClient({ children, banners }: HomePageClientProp
    ========================================= */
 
 interface TractorCarouselSectionProps {
-  badgeLabel: string;
+  badgeLabel?: string;
   badgeColor?: 'orange' | 'green';
   title: string;
   viewAllHref: string;
@@ -954,22 +952,24 @@ function TractorCarouselSection({
     <section className="flex flex-col gap-4 sm:gap-6">
       <div className="flex flex-wrap items-end justify-between gap-3 px-1 sm:px-2">
         <div>
-          <div className="mb-1.5 sm:mb-2 flex items-center gap-2.5 sm:gap-3">
-            <div
-              className={`h-1.5 sm:h-2 w-6 sm:w-8 rounded-full ${badgeColor === 'green'
-                ? 'bg-[var(--color-brand-green)]'
-                : 'bg-[var(--color-brand-orange)]'
-                }`}
-            />
-            <p
-              className={`text-[11px] sm:text-xs font-black tracking-widest uppercase ${badgeColor === 'green'
-                ? 'text-[var(--color-brand-green)]'
-                : 'text-[var(--color-brand-orange)]'
-                }`}
-            >
-              {badgeLabel}
-            </p>
-          </div>
+          {badgeLabel && (
+            <div className="mb-1.5 sm:mb-2 flex items-center gap-2.5 sm:gap-3">
+              <div
+                className={`h-1.5 sm:h-2 w-6 sm:w-8 rounded-full ${badgeColor === 'green'
+                  ? 'bg-[var(--color-brand-green)]'
+                  : 'bg-[var(--color-brand-orange)]'
+                  }`}
+              />
+              <p
+                className={`text-[11px] sm:text-xs font-black tracking-widest uppercase ${badgeColor === 'green'
+                  ? 'text-[var(--color-brand-green)]'
+                  : 'text-[var(--color-brand-orange)]'
+                  }`}
+              >
+                {badgeLabel}
+              </p>
+            </div>
+          )}
           <h2 className="text-foreground text-2xl sm:text-3xl font-black tracking-tight md:text-4xl">
             {title}
           </h2>

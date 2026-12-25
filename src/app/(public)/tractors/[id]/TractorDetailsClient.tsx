@@ -111,7 +111,7 @@ export default function TractorDetailsClient({
           href="/tractors"
           className="text-muted hover:text-foreground bg-background/50 mb-6 inline-flex w-max items-center gap-2 rounded-full border border-[var(--border-subtle)] px-4 py-2 text-sm font-bold shadow-sm backdrop-blur-md transition-colors"
         >
-          <ArrowLeft size={16} /> Back to Catalog
+          <ArrowLeft size={16} /> Back to All tractors
         </Link>
         <p className="text-muted py-24 text-center font-bold">This tractor is no longer available.</p>
       </div>
@@ -569,7 +569,7 @@ function TractorDetailsView({
           className="text-muted hover:text-foreground bg-background/80 hover:bg-background inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--border-subtle)] px-2.5 py-1 text-[11px] font-bold shadow-2xs backdrop-blur-md transition-all active:scale-95"
         >
           <ArrowLeft size={11} />
-          <span>Catalog</span>
+          <span>All tractors</span>
         </Link>
       </div>
 
