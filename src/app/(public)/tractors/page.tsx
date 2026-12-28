@@ -29,6 +29,7 @@ import { tractorAPI, Tractor as TractorModel } from '@/lib/api/tractors';
 import { brandAPI, Brand } from '@/lib/api/brands';
 import { tractorFamilyAPI, TractorFamily } from '@/lib/api/tractorFamilies';
 import { sortBrandsBySequence } from '@/lib/utils/brand-sort';
+import { EquipmentBrandsCarousel } from '@/components/implements/EquipmentBrandsCarousel';
 
 const HP_FILTER_OPTIONS = [
   { value: '', label: 'All HP Range', shortLabel: 'All HP', desc: 'Any Horsepower' },
@@ -56,6 +57,7 @@ function TractorsListingContent() {
   const [tractors, setTractors] = useState<TractorModel[]>([]);
   const [brands, setBrands] = useState<Brand[]>([]);
   const [activeBrandDetails, setActiveBrandDetails] = useState<Brand | null>(null);
+  const [brandsLoading, setBrandsLoading] = useState(true);
   const [loading, setLoading] = useState(true);
 
   // Filtering & Pagination State
@@ -179,6 +181,8 @@ function TractorsListingContent() {
         }
       } catch (err) {
         console.error('Failed to load brands', err);
+      } finally {
+        setBrandsLoading(false);
       }
     };
     fetchBrands();
@@ -580,6 +584,18 @@ function TractorsListingContent() {
           </div>
         </div>
       )}
+
+      {/* ===================== EXPLORE TOP TRACTOR BRANDS ===================== */}
+      <EquipmentBrandsCarousel
+        brands={brands}
+        selectedBrandId={selectedBrand}
+        loading={brandsLoading}
+        onSelectBrand={handleSelectBrand}
+        title="Explore Top Brands"
+        subtitle="Discover the most trusted manufacturers in India."
+        itemLabel="tractors"
+        ariaLabel="Explore Top Tractor Brands"
+      />
 
       {/* ===================== BRAND SERIES & FAMILIES STRIP ===================== */}
       {selectedBrand !== '' && (loadingFamilies || families.length > 0) && (

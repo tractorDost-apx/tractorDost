@@ -29,6 +29,7 @@ import { implementCategoryAPI, ImplementCategory } from '@/lib/api/implementCate
 import { implementFamilyAPI, ImplementFamily } from '@/lib/api/implementFamilies';
 import { formatImplementFamilyName } from '@/lib/utils/implement-family-format';
 import { parseAdditionalSpecs } from './[id]/ImplementDetailsClient';
+import { EquipmentBrandsCarousel } from '@/components/implements/EquipmentBrandsCarousel';
 
 const IMPLEMENT_HP_OPTIONS = [
   { value: '', label: 'Any HP', shortLabel: 'Any HP', desc: 'All tractor HP ranges' },
@@ -750,6 +751,14 @@ function ImplementsListingContent() {
           </div>
         </div>
       )}
+
+      {/* ===================== EXPLORE TOP IMPLEMENT BRANDS ===================== */}
+      <EquipmentBrandsCarousel
+        brands={equipmentBrands}
+        selectedBrandId={selectedBrand}
+        loading={!metadataLoaded}
+        onSelectBrand={handleSelectBrand}
+      />
 
       {/* ===================== BRAND SERIES & IMPLEMENT FAMILIES STRIP ===================== */}
       {selectedBrand !== '' && (loadingFamilies || families.length > 0) && (
