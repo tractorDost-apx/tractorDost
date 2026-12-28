@@ -595,6 +595,7 @@ function TractorsListingContent() {
         subtitle="Discover the most trusted manufacturers in India."
         itemLabel="tractors"
         ariaLabel="Explore Top Tractor Brands"
+        viewAllHref="/brands"
       />
 
       {/* ===================== BRAND SERIES & FAMILIES STRIP ===================== */}

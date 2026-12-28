@@ -1566,7 +1566,7 @@ function NavDropdownMenu({
 
                       {/* ALL BRANDS (outside scroll) */}
                       <Link
-                        href="/implements"
+                        href="/implements/brands"
                         className="block w-full shrink-0 rounded-lg px-3 py-2.5 text-xs leading-normal font-black tracking-wider uppercase text-zinc-900 transition-colors hover:bg-black/5 hover:text-[var(--color-brand-green)] dark:text-zinc-100 dark:hover:bg-white/10 dark:hover:text-[var(--color-brand-green)]"
                       >
                         All Brands

@@ -758,6 +758,7 @@ function ImplementsListingContent() {
         selectedBrandId={selectedBrand}
         loading={!metadataLoaded}
         onSelectBrand={handleSelectBrand}
+        viewAllHref="/implements/brands"
       />
 
       {/* ===================== BRAND SERIES & IMPLEMENT FAMILIES STRIP ===================== */}

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import Link from 'next/link';
 import { ChevronLeft, ChevronRight, ChevronUp } from 'lucide-react';
 import { getMediaUrl } from '@/lib/utils/image';
 
@@ -19,6 +20,7 @@ interface EquipmentBrandsCarouselProps {
   subtitle?: string;
   itemLabel?: string;
   ariaLabel?: string;
+  viewAllHref?: string;
 }
 
 const SKELETON_COUNT = 8;
@@ -39,6 +41,7 @@ export function EquipmentBrandsCarousel({
   subtitle = 'Discover the most trusted implement manufacturers in India.',
   itemLabel = 'implements',
   ariaLabel = 'Explore Top Implement Brands',
+  viewAllHref,
 }: EquipmentBrandsCarouselProps) {
   const brandScrollRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<Map<number, HTMLButtonElement>>(new Map());
@@ -116,8 +119,8 @@ export function EquipmentBrandsCarousel({
     return null;
   }
 
-  const canExpand = brands.length > 8;
-  const showViewAllAction = canExpand || selectedBrandId !== '';
+  const canExpand = !viewAllHref && brands.length > 8;
+  const showViewAllAction = Boolean(viewAllHref) || canExpand || selectedBrandId !== '';
 
   const renderBrandCard = (brand: BrandCarouselItem, isCarouselItem: boolean) => {
     const isSelected = selectedBrandId !== '' && Number(selectedBrandId) === Number(brand.id);
@@ -195,30 +198,38 @@ export function EquipmentBrandsCarousel({
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3">
-          {showViewAllAction && (
-            <button
-              type="button"
-              aria-expanded={canExpand ? showAll : undefined}
-              onClick={() => {
-                if (canExpand) {
-                  setShowAll((prev) => !prev);
-                } else {
-                  onSelectBrand('');
-                }
-              }}
-              className="flex shrink-0 cursor-pointer items-center gap-1 text-xs font-bold tracking-wider text-[var(--color-brand-green)] uppercase transition-colors hover:text-[var(--color-brand-orange)] sm:gap-1.5 sm:text-sm"
-            >
-              {canExpand && showAll ? (
-                <>
-                  Show Less <ChevronUp size={14} className="sm:size-4" />
-                </>
-              ) : (
-                <>
-                  View All <ChevronRight size={14} className="sm:size-4" />
-                </>
-              )}
-            </button>
-          )}
+          {showViewAllAction &&
+            (viewAllHref ? (
+              <Link
+                href={viewAllHref}
+                className="flex shrink-0 items-center gap-1 text-xs font-bold tracking-wider text-[var(--color-brand-green)] uppercase transition-colors hover:text-[var(--color-brand-orange)] sm:gap-1.5 sm:text-sm"
+              >
+                View All <ChevronRight size={14} className="sm:size-4" />
+              </Link>
+            ) : (
+              <button
+                type="button"
+                aria-expanded={canExpand ? showAll : undefined}
+                onClick={() => {
+                  if (canExpand) {
+                    setShowAll((prev) => !prev);
+                  } else {
+                    onSelectBrand('');
+                  }
+                }}
+                className="flex shrink-0 cursor-pointer items-center gap-1 text-xs font-bold tracking-wider text-[var(--color-brand-green)] uppercase transition-colors hover:text-[var(--color-brand-orange)] sm:gap-1.5 sm:text-sm"
+              >
+                {canExpand && showAll ? (
+                  <>
+                    Show Less <ChevronUp size={14} className="sm:size-4" />
+                  </>
+                ) : (
+                  <>
+                    View All <ChevronRight size={14} className="sm:size-4" />
+                  </>
+                )}
+              </button>
+            ))}
 
           {/* Desktop / Tablet Scroll Navigation Arrows */}
           {!showAll && (
